@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Runtime state (SQLite DBs, logs) lives in data/
+data/*
+!data/.gitkeep
+
+# Env files — real values never get committed; examples do
+.env*
+!.env.*.example
+
+# Build output (should not exist in this zero-build repo, but belt and braces)
+dist/
+
+# Logs
+*.log
+logs/
+
+# OS noise
+.DS_Store
+
+# Tooling caches
+coverage/
+.vite/
