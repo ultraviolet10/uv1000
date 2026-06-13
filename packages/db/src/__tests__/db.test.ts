@@ -40,7 +40,7 @@ describe("createDb + runMigrations", () => {
     await db.destroy();
   });
 
-  it("is idempotent — a second run applies nothing", async () => {
+  it("is idempotent - a second run applies nothing", async () => {
     const { db } = createDb<TestDatabase>(":memory:");
 
     await runMigrations(db, migrationFolder);

@@ -4,7 +4,7 @@ import { runMigrations } from "@repo/db/migrate";
 import type { MigrationResult } from "kysely/migration";
 import { env } from "../env.js";
 
-/** Absolute path to this app's migrations — also used by test fixtures. */
+/** Absolute path to this app's migrations - also used by test fixtures. */
 export const migrationFolder = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "migrations",

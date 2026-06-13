@@ -41,6 +41,14 @@ api-test:
 web-test:
     pnpm --filter web run test
 
+# Run the worker test suite
+worker-test:
+    pnpm --filter worker run test
+
+# Run the @repo/http test suite
+http-test:
+    pnpm --filter @repo/http run test
+
 # Run the @repo/db test suite
 db-test:
     pnpm --filter @repo/db run test
@@ -53,6 +61,21 @@ env-test:
 log-test:
     pnpm --filter @repo/log run test
 
+# --- Experiments ---
+
+# Run any package script across one experiment's workspaces, e.g. `just exp lifi-checkout test`
+exp name +args:
+    pnpm --filter '@exp-{{name}}/*' run {{args}}
+
+# Typecheck + test one experiment in isolation
+exp-check name:
+    pnpm --filter '@exp-{{name}}/*' run typecheck
+    pnpm --filter '@exp-{{name}}/*' run test
+
+# Build one experiment's publishable workspaces (those with a build script)
+exp-build name:
+    pnpm --filter '@exp-{{name}}/*' run build
+
 # --- Apps ---
 
 # Run the api with auto-reload on source changes
@@ -62,6 +85,22 @@ api-dev:
 # Run the api once (production-style, no watcher)
 api-start:
     node --env-file=.env.api --import=tsx apps/api/src/main.ts
+
+# Run the worker with auto-reload (continuous tick loop)
+worker-dev:
+    node --env-file=.env.worker --import=tsx --watch-path=apps/worker/src apps/worker/src/main.ts
+
+# Run the worker continuously (production-style, no watcher)
+worker-start:
+    node --env-file=.env.worker --import=tsx apps/worker/src/main.ts
+
+# Run a single worker tick and exit (for external cron)
+worker-once:
+    node --env-file=.env.worker --import=tsx apps/worker/src/main.ts --once
+
+# Run pending worker migrations (idempotent)
+worker-migrate:
+    node --env-file=.env.worker --import=tsx apps/worker/src/db/migrate.ts
 
 # Run the web dev server (Vite, proxies /api to the api app)
 web-dev:

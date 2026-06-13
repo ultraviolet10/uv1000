@@ -5,7 +5,7 @@ node_modules/
 data/*
 !data/.gitkeep
 
-# Env files — real values never get committed; examples do
+# Env files - real values never get committed; examples do
 .env*
 !.env.*.example
 
