@@ -3,7 +3,7 @@ import type { Kysely } from "kysely";
 import { ping } from "../db/queries.js";
 import type { Database } from "../db/schema.js";
 
-/** Health route factory — takes its dependencies explicitly (no globals). */
+/** Health route factory - takes its dependencies explicitly (no globals). */
 export function healthRoutes(db: Kysely<Database>) {
   return new Hono().get("/health", async (c) => {
     // Touch the database so "ok" reflects real readiness, not just liveness.

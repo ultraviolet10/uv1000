@@ -1,11 +1,13 @@
-# Pre-commit gate. Tests stay in CI only — keep commits fast.
-# Both hooks and CI call `just` recipes; commands are never re-inlined.
+# Pre-commit gate. Tests stay in CI only - keep commits fast.
+# Hooks call `just` recipes. Each job first sources .lefthookrc to repair PATH
+# for GUI/non-login commits (lefthook's own `rc:` key is not honored in v2.1.9,
+# so we source it explicitly via sh, which is always on PATH).
 pre-commit:
   parallel: true
   jobs:
     - name: format-check
-      run: just fmt-check
+      run: . ./.lefthookrc && just fmt-check
     - name: lint
-      run: just lint
+      run: . ./.lefthookrc && just lint
     - name: typecheck
-      run: just typecheck
+      run: . ./.lefthookrc && just typecheck

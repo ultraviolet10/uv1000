@@ -1,5 +1,5 @@
 /**
- * Kysely table interfaces — keep in lockstep with migrations.
+ * Kysely table interfaces - keep in lockstep with migrations.
  * One interface per table, plus the Database aggregate.
  */
 

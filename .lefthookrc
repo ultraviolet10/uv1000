@@ -1,0 +1,5 @@
+# Sourced by lefthook before pre-commit jobs so GUI/non-login git commits can
+# find dev tools (just, node, pnpm). Guarded: a no-op off macOS/Homebrew.
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"   # Apple Silicon
+[ -x /usr/local/bin/brew ] && eval "$(/usr/local/bin/brew shellenv)"         # Intel macOS
+[ -d "$HOME/Library/pnpm" ] && export PATH="$HOME/Library/pnpm:$PATH"        # pnpm standalone

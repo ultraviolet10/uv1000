@@ -6,7 +6,7 @@ import { migrationFolder } from "../db/migrate.js";
 import type { AppMetaTable, Database } from "../db/schema.js";
 
 /**
- * In-memory database with the REAL migration chain applied — tests exercise
+ * In-memory database with the REAL migration chain applied - tests exercise
  * the same schema production gets. Callers own `db.destroy()`.
  */
 export async function setupDb(): Promise<Kysely<Database>> {

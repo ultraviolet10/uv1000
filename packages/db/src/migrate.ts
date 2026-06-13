@@ -9,7 +9,7 @@ import { MigrationError } from "./errors.js";
  * Run all pending migrations from `migrationFolder` (idempotent).
  *
  * Accepts either a database URL (opens the DB, migrates, closes it) or an
- * existing Kysely instance (caller keeps ownership — used by in-memory test
+ * existing Kysely instance (caller keeps ownership - used by in-memory test
  * fixtures so they run the real migration chain).
  */
 export async function runMigrations<T>(
