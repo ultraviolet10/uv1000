@@ -34,6 +34,8 @@ class MarketRow:
     is_fallback: bool
     quote_token: str | None
     first_seen: str
+    # raw prose/structured description; kept for classify.py, NOT a markets column
+    description: str | None = None
     # known-unknowns (not API-served): enrich later
     class_: str | None = None
     underlying: str | None = None
@@ -103,6 +105,7 @@ def parse_markets(outcome_meta: dict[str, Any], first_seen: str) -> list[MarketR
                     is_fallback=is_fb,
                     quote_token=o.get("quoteToken"),
                     first_seen=first_seen,
+                    description=o.get("description"),
                 )
             )
     return rows

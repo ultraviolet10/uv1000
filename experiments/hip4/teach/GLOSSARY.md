@@ -38,6 +38,18 @@ Ordering work so the riskiest, most-likely-to-invalidate-the-plan unknowns are
 resolved earliest and cheapest.
 _Avoid_: easiest-first, top-to-bottom
 
+**Grain**:
+What a single row/value of a fact actually represents — per what, over what
+window. `day_ntl_vlm`'s grain is `(coin, day)` even though it sits on a
+per-`(coin, time)` snapshot row. Know the grain _before_ you aggregate.
+_Avoid_: granularity, level of detail (use "grain")
+
+**Dedupe-before-aggregate**:
+Collapse a fact to one row per its true grain _before_ SUM/COUNT, so the
+aggregate matches what the metric means. Skipping this is how a SUM silently
+double-counts (the ~288× `day_ntl_vlm` trap).
+_Avoid_: just-SUM-it
+
 ## Data-pipeline plumbing
 
 **Source**:

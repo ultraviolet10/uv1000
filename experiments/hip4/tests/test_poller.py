@@ -33,10 +33,14 @@ class FakeHl:
 class FakeDune:
     def __init__(self):
         self.inserts = []  # (table, csv) per call
+        self.clears = []  # table per clear call
 
     def insert_csv(self, table, csv_data):
         self.inserts.append((table, csv_data))
         return {"ok": True}
+
+    def clear(self, table):
+        self.clears.append(table)
 
 
 def _data_rows(csv_text):
@@ -121,32 +125,60 @@ def test_settlement_not_duplicated(tmp_path):
     assert s3.settlements == 0  # already settled, not re-emitted
 
 
-# --- hourly metadata dedupe ---
+# --- hourly metadata: clear + reinsert full-refresh + enrichment ---
+
+_FED_META = {
+    "outcomes": [
+        {
+            "outcome": 104,
+            "name": "Fed",
+            "sideSpecs": [{"name": "Change"}, {"name": "No"}],
+            "quoteToken": "USDC",
+        }
+    ],
+    "questions": [],
+}
 
 
-def test_hourly_inserts_new_markets_once(tmp_path):
-    meta = {
-        "outcomes": [
-            {
-                "outcome": 104,
-                "name": "Fed",
-                "sideSpecs": [{"name": "Change"}, {"name": "No"}],
-                "quoteToken": "USDC",
-            }
-        ],
-        "questions": [],
-    }
-    hl = FakeHl({"#1040": "0.3", "#1041": "0.7"}, outcome_meta=meta)
+def test_hourly_full_refresh_clears_then_reinserts(tmp_path):
+    hl = FakeHl({"#1040": "0.3", "#1041": "0.7"}, outcome_meta=_FED_META)
     dune = FakeDune()
     state_path = tmp_path / "state.json"
 
     s1 = run_cycle(
         PollerDeps(hl=hl, dune=dune, state_path=state_path, now=lambda: T1), do_hourly=True
     )
-    assert s1.new_markets == 2  # YES + NO
+    assert s1.new_markets == 2  # both coins newly-seen
 
     s2 = run_cycle(
         PollerDeps(hl=hl, dune=dune, state_path=state_path, now=lambda: T1 + timedelta(hours=1)),
         do_hourly=True,
     )
-    assert s2.new_markets == 0  # already known, not re-inserted
+    assert s2.new_markets == 0  # no NEW coins, but still re-derived
+
+    # full-refresh: a clear precedes a reinsert each hourly run, all rows every time
+    assert dune.clears.count("hip4_markets") == 2
+    assert _rows_for(dune, "hip4_markets") == 4  # 2 rows reinserted both times
+
+
+def test_hourly_populates_class(tmp_path):
+    hl = FakeHl({"#1040": "0.3", "#1041": "0.7"}, outcome_meta=_FED_META)
+    dune = FakeDune()
+    run_cycle(_deps(hl, dune, tmp_path, T1), do_hourly=True)
+    markets_csv = next(csv for t, csv in dune.inserts if t == "hip4_markets")
+    assert "macro" in markets_csv  # "Fed" -> macro via keyword rules
+
+
+def test_first_seen_preserved_across_refresh(tmp_path):
+    hl = FakeHl({"#1040": "0.3", "#1041": "0.7"}, outcome_meta=_FED_META)
+    dune = FakeDune()
+    state_path = tmp_path / "state.json"
+    run_cycle(PollerDeps(hl=hl, dune=dune, state_path=state_path, now=lambda: T1), do_hourly=True)
+    run_cycle(
+        PollerDeps(hl=hl, dune=dune, state_path=state_path, now=lambda: T1 + timedelta(hours=1)),
+        do_hourly=True,
+    )
+    # the SECOND insert must still carry the original (12:00) first_seen, not 13:00
+    second_markets_csv = [csv for t, csv in dune.inserts if t == "hip4_markets"][-1]
+    assert "2026-06-15 12:00:00.000 UTC" in second_markets_csv
+    assert "2026-06-15 13:00:00.000 UTC" not in second_markets_csv

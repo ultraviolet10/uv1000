@@ -18,12 +18,12 @@ from __future__ import annotations
 import argparse
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import meta, settlements, snapshots
+from . import classify, meta, settlements, snapshots
 from .config import load_config
 from .dune_client import DuneClient
 from .hl_client import HlClient, HlError
@@ -121,16 +121,33 @@ def run_cycle(deps: PollerDeps, *, do_hourly: bool = False) -> CycleSummary:
 def _hourly_sync(
     deps: PollerDeps, state: dict[str, Any], active: list[str], t_str: str, summary: CycleSummary
 ) -> None:
-    # metadata: insert only markets we have not written before (dedupe on coin)
+    # metadata: full-refresh the small (~276-row), fully re-derivable markets
+    # dimension. Enrichment (class + structured fields) mutates every row and Dune
+    # has no UPDATE, so the only way to backfill existing rows is clear + reinsert
+    # all. Naturally idempotent (no per-coin guard). Brief empty window mid-refresh
+    # is tolerable: markets re-derive next hour; snapshots/settlements are untouched.
     outcome_meta = deps.hl.outcome_meta()
-    market_rows = meta.parse_markets(outcome_meta, first_seen=t_str)
-    known = set(state.get("known_market_coins", []))
-    new_rows = [meta.market_row_to_dict(r) for r in market_rows if r.coin not in known]
-    if new_rows:
-        deps.dune.insert_csv("hip4_markets", rows_to_csv(new_rows, COLUMNS["hip4_markets"]))
-        known |= {r["coin"] for r in new_rows}
-        state["known_market_coins"] = sorted(known)
-        summary.new_markets = len(new_rows)
+    overrides = classify.load_overrides()
+    market_rows = [
+        classify.enrich_market(r, overrides)
+        for r in meta.parse_markets(outcome_meta, first_seen=t_str)
+    ]
+    if market_rows:
+        # preserve true first_seen per coin across refreshes (else a reinsert would
+        # silently reset it to "now" -- semantic drift on a real signal).
+        fs_map = state.get("first_seen", {})
+        known = set(state.get("known_market_coins", []))
+        all_coins = {r.coin for r in market_rows}
+        summary.new_markets = len(all_coins - known)  # informational: newly-seen coins
+        out_rows = []
+        for r in market_rows:
+            fs = fs_map.get(r.coin, t_str)
+            fs_map[r.coin] = fs
+            out_rows.append(meta.market_row_to_dict(replace(r, first_seen=fs)))
+        deps.dune.clear("hip4_markets")
+        deps.dune.insert_csv("hip4_markets", rows_to_csv(out_rows, COLUMNS["hip4_markets"]))
+        state["first_seen"] = fs_map
+        state["known_market_coins"] = sorted(all_coins)
     # remember titles for settlement rows (outcome_index -> title)
     titles = state.get("titles", {})
     for r in market_rows:

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0006 · Honest Metric Modeling</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#b43b6a; --accent-soft:#fbe9f0; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#82264a}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#e89bbb;font-weight:600}pre .red{color:#f08a82}pre .grn{color:#8fd9ab}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  .die{background:var(--bad-soft);border:1px solid #f4c8c4}.die h4{color:var(--bad)}
+  .degrade{background:var(--good-soft);border:1px solid #bfe6d0}.degrade h4{color:var(--good)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#e89bbb}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  .arc{font-family:var(--sans);font-size:13.5px;background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin:18px 0;color:#82264a}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0006 · Systems Design · Stage 2 opens</p>
+  <h1>Honest metric modeling</h1>
+  <p class="sub">A SUM that throws no error and is ~288&times; too big. The grain of a number is part of its meaning.</p>
+  <div class="mission">Mission tie-in: AI will write the query you ask for. It will not tell you the
+  query answers the wrong question. Knowing what one row <em>means</em> before you aggregate it
+  is the judgment that separates a dashboard people trust from one that quietly lies.</div>
+
+  <div class="callback">↩ <b>Callback to your tracked edge.</b> L0002 Q3 (silent meaning-change) was your blind
+  spot; L0005 closed it on state files (4/4). This is the same enemy one layer up — in
+  the <em>numbers</em>. No exception will fire here. The only thing that catches it is you
+  asking "what does one row of this actually represent?"</div>
+
+  <h2>Idea one: every metric has a grain — know it before you touch it</h2>
+  <p class="lead">The <strong>grain</strong> of a column is what a single value represents: per what, over what
+  window. Aggregating without knowing the grain is how you get a number that is
+  confidently, silently wrong.</p>
+  <div class="card">Our <code>hip4_snapshots.day_ntl_vlm</code> looks like a per-snapshot volume. It is not.
+  It is a <strong>daily cumulative</strong>: <code>candle(1d).v &times; close</code>, refreshed hourly and
+  <em>stamped onto every 5-min snapshot of that coin that day</em>. So a coin with 288
+  snapshots in a day has 288 rows all carrying (growing copies of) the <em>same</em> daily
+  total. The grain is <code>(coin, day)</code> — not <code>(coin, time)</code> like the row suggests.</div>
+
+  <h2>Idea two: the trap is a SUM that no error will ever catch</h2>
+  <div class="axis">
+    <div class="box die"><h4>The natural query (wrong)</h4>
+      <code>SELECT SUM(day_ntl_vlm) FROM hip4_snapshots</code> — runs fine, returns a big number,
+      looks like total notional. It counts each coin-day ~288 times. <strong>~288&times;
+      overcount, zero errors, looks plausible on a chart.</strong> This is the exact failure
+      family you've been training against.</div>
+    <div class="box degrade"><h4>Dedupe to the grain first (right)</h4>
+      Collapse to one row per <code>(coin, day)</code> taking the <em>latest</em> daily total, then sum
+      those. The aggregation now matches the grain of the metric, so the number means
+      what the label says.</div>
+  </div>
+<pre><span class="c">-- correct notional: collapse to the metric's true grain, THEN sum</span>
+<b>WITH</b> per_coin_day <b>AS</b> (
+  <b>SELECT</b> coin,
+         date_trunc('day', time) <b>AS</b> d,
+         <b>MAX</b>(day_ntl_vlm) <b>AS</b> notional   <span class="c">-- one value per (coin, day)</span>
+  <b>FROM</b> hip4_snapshots
+  <b>GROUP BY</b> 1, 2
+)
+<b>SELECT</b> <b>SUM</b>(notional) <b>AS</b> total_notional <b>FROM</b> per_coin_day;</pre>
+
+  <h2>Idea three: why <code>MAX</code>, not "the value at the latest timestamp"</h2>
+  <p>Both try to get one number per coin-day. <code>MAX</code> is the safer instrument: the daily
+  cumulative only ever <em>grows</em> within a day, so its max <em>is</em> its final value — and
+  <code>MAX</code> quietly ignores the early all-<code>NULL</code> rows (the candle refresh hadn't run yet)
+  instead of an argmax-by-time that can land on a <code>NULL</code> or a not-yet-refreshed row.
+  Picking the instrument that is robust to the messy edges of the data is itself the design.</p>
+
+  <h2>Idea four: an approximate number must travel with its disclosure</h2>
+  <p>Even done right, this notional is <em>approximate</em>: <code>v &times; close</code> is a single-price
+  proxy, not summed fills. And coverage is sparse — a coin whose candle hasn't
+  refreshed contributes <strong>0</strong>, silently. Neither is a bug to hide; both are caveats to
+  publish. <strong>Disclosure is a feature, not an apology</strong> — it is what makes the honest
+  number more trustworthy than a precise-looking lie.</p>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>Before any aggregate, state the grain out loud:</strong> "one row of this is one ___ per ___." If SUM double-counts that grain, you have a silent bug.</li>
+    <li><strong>Dedupe to the grain, then aggregate.</strong> Collapse to one row per real key first; sum the collapsed set.</li>
+    <li><strong>Pick the aggregate that is robust to the data's edges</strong> (NULLs, partial refreshes, monotonicity), not just the one that reads nicely.</li>
+    <li><strong>Ship the caveat with the number.</strong> Approximation and coverage gaps are disclosures, not embarrassments.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="over">
+      <p class="scenario"><b>1.</b> A teammate ships <code>SELECT SUM(day_ntl_vlm) FROM hip4_snapshots WHERE day = today</code> as "today's volume." It runs clean. What's the real problem?</p>
+      <div class="opts"><button class="opt" data-v="over">~288&times; overcount</button><button class="opt" data-v="under">undercount</button><button class="opt" data-v="fine">it's correct</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="maxsum">
+      <p class="scenario"><b>2.</b> Correct lifetime notional across all coins?</p>
+      <div class="opts"><button class="opt" data-v="maxsum">MAX per (coin,day), then SUM</button><button class="opt" data-v="sumall">SUM every row</button><button class="opt" data-v="avg">AVG per coin</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="monotonic">
+      <p class="scenario"><b>3.</b> Why prefer <code>MAX(day_ntl_vlm)</code> over "take the value from the latest timestamp" to get each coin-day's total?</p>
+      <div class="opts"><button class="opt" data-v="monotonic">Cumulative only grows; MAX dodges NULL/order traps</button><button class="opt" data-v="faster">MAX is faster to type</button><button class="opt" data-v="same">No difference ever</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="zero">
+      <p class="scenario"><b>4.</b> A coin launched this morning; its candle hasn't refreshed, so all its <code>day_ntl_vlm</code> are <code>NULL</code>. Your MAX-per-day query returns&hellip; and what do you owe the reader?</p>
+      <div class="opts"><button class="opt" data-v="zero">NULL/0 for it — disclose the coverage gap</button><button class="opt" data-v="error">a query error</button><button class="opt" data-v="nothing">nothing to disclose</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Worth chewing on: "If <code>day_ntl_vlm</code> is so misleading, why store it
+  per-snapshot at all — why not a clean daily table?" (Answer: the snapshot is the
+  honest record of what the API returned at time T; we store raw and shape at query
+  time. A pre-aggregated daily table bakes one interpretation into the data and is
+  the harder thing to fix when the grain understanding changes. Store raw, decide late.)</div>
+
+  <p class="next"><strong>Next — L0007:</strong> query design &amp; materialization. We just wrote the dedupe CTE once;
+  three panels need it. Where does that logic live so it isn't re-derived (and
+  re-broken) three times? That's the codebase-design call at the SQL layer.</p>
+
+  <p class="foot"><sup>1</sup> "Grain" as the defining level of a fact table: Kimball, <em>The Data Warehouse
+  Toolkit</em>, ch. on declaring the grain. Dedupe-before-aggregate and the danger of
+  fan-out / double-counting joins: standard dimensional-modeling hazard. Verified
+  source for our claim: <code>logs/stage1.md</code> + <code>STAGE2_HANDOFF.md</code> (the
+  <code>day_ntl_vlm</code> = candle(1d).v&times;close, daily-cumulative finding). Terms in bold are in
+  <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{over:"Right. day_ntl_vlm is a daily cumulative stamped on every 5-min snapshot, so ~288 rows per coin carry the same daily total. SUMming them multiplies by ~288. No error fires — it just returns a confidently wrong, plausible-looking number. The grain is (coin,day), not (coin,time).",
+      under:"Not under — over. Each coin-day's total is repeated across ~288 snapshot rows, so summing the rows multiplies the real number by ~288.",
+      fine:"It runs clean, which is exactly the trap. It's ~288× too big: the daily cumulative is repeated on every 5-min row, and SUM counts each copy."},
+   2:{maxsum:"Right. Collapse to one row per (coin,day) with MAX(day_ntl_vlm) — the day's final total — then SUM across coin-days. Aggregation now matches the metric's true grain.",
+      sumall:"That's the ~288× overcount. You must dedupe to (coin,day) before summing.",
+      avg:"AVG per coin answers a different, ill-defined question (average of repeated cumulatives) and still mixes days. Collapse to (coin,day) MAX, then SUM."},
+   3:{monotonic:"Right. The daily cumulative is monotonic within a day, so its MAX is its final value — and MAX skips the early all-NULL rows for free. An argmax-by-timestamp needs a window function and can land on a NULL or a row whose hourly refresh hasn't happened. MAX is the instrument robust to the data's edges.",
+      faster:"Typing speed isn't the reason. It's correctness under messy data: monotonic cumulative + NULL-skipping makes MAX the safe choice.",
+      same:"They differ exactly at the messy edges — NULL early rows and not-yet-refreshed latest rows. That's where 'latest timestamp' bites and MAX doesn't."},
+   4:{zero:"Right. MAX over all-NULL is NULL, so that coin contributes 0 to the total — silently. Not an error, a coverage gap. You owe the reader a disclosure: volume is candle-approximate and newly-launched/unrefreshed coins read as 0 until their first refresh.",
+      error:"No error — MAX over all-NULL is just NULL, and it drops out of the SUM. The danger is precisely that it's silent.",
+      nothing:"There IS something to disclose: that coin reads as 0 notional until its candle refreshes. A silent 0 in a published number is the kind of omission that erodes trust."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You caught the silent one — the SUM that throws no error. That instinct is the lesson.':'Re-read "every metric has a grain" — Q1 and Q2 are the load-bearing ideas.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

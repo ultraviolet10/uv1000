@@ -35,10 +35,10 @@ create-tables:
 samples:
     uv run python -m hip4.capture_samples
 
-# Stage 1: run the poller loop
-poll:
-    uv run python -m hip4.poller
+# Stage 1: run the poller loop (forwards flags, e.g. --candle-limit 50)
+poll *ARGS:
+    uv run python -m hip4.poller {{ARGS}}
 
-# Stage 1: run a single poll cycle and exit
-poll-once:
-    uv run python -m hip4.poller --once
+# Stage 1: run a single poll cycle and exit (forwards flags, e.g. --hourly)
+poll-once *ARGS:
+    uv run python -m hip4.poller --once {{ARGS}}

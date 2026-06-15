@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0008 · Presenting Data Honestly</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#b43b6a; --accent-soft:#fbe9f0; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#82264a}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#e89bbb;font-weight:600}pre .red{color:#f08a82}pre .grn{color:#8fd9ab}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  .die{background:var(--bad-soft);border:1px solid #f4c8c4}.die h4{color:var(--bad)}
+  .degrade{background:var(--good-soft);border:1px solid #bfe6d0}.degrade h4{color:var(--good)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#e89bbb}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  .arc{font-family:var(--sans);font-size:13.5px;background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin:18px 0;color:#82264a}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0008 · Communication &amp; Judgment · Stage 2 capstone</p>
+  <h1>Presenting data honestly</h1>
+  <p class="sub">A claim worth making can be proven wrong. Correct numbers can still lie.</p>
+  <div class="mission">Mission tie-in: the last mile of a data project is a human reading a chart and
+  deciding something. Senior judgment here isn't SQL — it's framing a claim so it's
+  falsifiable, and disclosing what you don't know so the reader can trust what you do.</div>
+
+  <div class="callback">↩ <b>Callback to L0006 Q4.</b> You already argued that a silent coverage-0 owes the reader a
+  disclosure. That instinct <em>is</em> this lesson. Now we generalize it: from one caveat to
+  the whole way a dashboard makes a claim.</div>
+
+  <h2>Idea one: a claim is only useful if it could be wrong</h2>
+  <p class="lead">The dashboard's headline is falsifiable on purpose: <em>"if HIP-4 stays &gt;80% crypto
+  binaries by notional, it's an options product, not a Polymarket competitor."</em> Tier 3
+  can refute it directly. That's what makes it a <strong>claim</strong> and not <strong>hype</strong>.</p>
+  <div class="axis">
+    <div class="box die"><h4>Unfalsifiable (hype)</h4>
+      "HIP-4 is the future of prediction markets." Nothing on any chart could ever
+      prove it wrong. It asserts a vibe, commits to nothing, teaches the reader
+      nothing.</div>
+    <div class="box degrade"><h4>Falsifiable (a real claim)</h4>
+      ">80% crypto by notional &rArr; options product." A threshold, a metric, a panel
+      that checks it. If next month it's 50% sports, the claim is refuted — and you
+      learned something true.</div>
+  </div>
+
+  <h2>Idea two: lead with the metric that could embarrass you</h2>
+  <p>HIP-4 is ~0.7% of prediction-market volume. The tempting move is to hide the level
+  and show only a scary-steep growth line. The honest move is to state <em>both</em>: the
+  level is tiny <em>and</em> the rate is what matters. Choosing the growth framing is fair —
+  <em>hiding</em> the level to manufacture the framing is not. Show the number that could
+  make you look bad; let the framing argue why it's still interesting.</p>
+
+  <h2>Idea three: disclosure is a feature, not an apology</h2>
+  <p>Our volume is <code>v &times; close</code>, both market sides counted, "today" means today-so-far,
+  coverage is sparse. None of that is hidden — it's a methodology widget. A
+  precise-looking number with no caveats is <em>less</em> trustworthy than an approximate one
+  that names its assumptions, because the careful reader knows every number has
+  assumptions; the only question is whether you told them.</p>
+
+  <h2>Idea four: correct numbers can still lie (the silent one)</h2>
+  <p>Every cell can be arithmetically right and the dashboard still dishonest — by
+  <strong>framing</strong>. Label today-so-far as "24h volume" and it misleads though the SQL is
+  perfect. Show summed both-sides notional as "market size" without noting the
+  double-count and you've inflated perception with true numbers. <strong>The lie of omission
+  needs no wrong number.</strong> This is the silent-failure family one final time: the error
+  that throws no exception and fails no test, only the reader.</p>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>Make claims falsifiable.</strong> A threshold + a metric + the panel that checks it. If nothing could refute it, it's hype.</li>
+    <li><strong>Show the embarrassing number.</strong> Lead with the framing, not by hiding the level.</li>
+    <li><strong>Disclose assumptions as a feature.</strong> Approximation + coverage + grain travel with the number.</li>
+    <li><strong>Audit the framing, not just the math.</strong> Ask "is every label true?" — correct numbers under a wrong label still lie.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="claim">
+      <p class="scenario"><b>1.</b> Which belongs on the dashboard as a <em>claim</em>?</p>
+      <div class="opts"><button class="opt" data-v="claim">"&gt;80% crypto &rArr; options product"</button><button class="opt" data-v="hype">"HIP-4 will win prediction markets"</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="both">
+      <p class="scenario"><b>2.</b> HIP-4 is 0.7% of prediction-market volume but growing fast. Most honest headline?</p>
+      <div class="opts"><button class="opt" data-v="both">State the 0.7% AND lead with growth-rate</button><button class="opt" data-v="rate">Show only the steep growth line</button><button class="opt" data-v="level">Show only the 0.7%</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="disc">
+      <p class="scenario"><b>3.</b> Reader A sees a precise "$X notional, no notes." Reader B sees "$X notional (approx: v&times;close, both sides, today-so-far)." Who should trust the number more?</p>
+      <div class="opts"><button class="opt" data-v="disc">B — assumptions named</button><button class="opt" data-v="prec">A — looks precise</button><button class="opt" data-v="eq">Equal</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="no">
+      <p class="scenario"><b>4.</b> Every number is computed correctly, but you label today-so-far as "24h volume" and don't mention both-sides counting. Honest?</p>
+      <div class="opts"><button class="opt" data-v="no">No — true numbers, misleading frame</button><button class="opt" data-v="yes">Yes — the math is right</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="arc"><b>Stage 2 arc complete.</b> L0006 modeled the metric honestly (grain, dedupe-before-sum,
+  the silent 288&times;). L0007 placed the shared transform so it can't drift, and sized
+  materialization to its cost. L0008 framed the result so it's falsifiable and
+  disclosed. <em>Model honestly &rarr; structure once &rarr; present honestly.</em> Paired with
+  Stage 1's <em>verify &rarr; model &rarr; guarantee &rarr; structure &rarr; harden</em>, you've now run the
+  full spine twice — ingest and presentation — on one real system.</div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Worth chewing on: "At today's data the market is ~97% <em>sports</em>,
+  not crypto — so the headline claim's premise is already false. Should it still be on
+  the board?" (Answer: yes, and that's the point of a falsifiable claim — it's a
+  hypothesis the live data can refute in either direction. Pin the claim, let the Tier 3
+  panel show it's currently sports-dominated, and you've demonstrated the dashboard does
+  its job: it can prove its own headline wrong. That's more credible than only ever
+  showing claims the data already flatters.)</div>
+
+  <p class="next"><strong>Beyond Stage 2:</strong> Stage 3 (Kalshi/Polymarket comparison) and Stage 4
+  (authoritative fills-based volume) are where the "volume is approximate" disclosure
+  finally gets retired. The honesty muscles you built here are what make that upgrade a
+  footnote, not a credibility reset.</p>
+
+  <p class="foot"><sup>1</sup> Falsifiability: Popper, <em>The Logic of Scientific Discovery</em> (a claim that
+  forbids nothing explains nothing). Honest presentation of uncertainty: Tufte on
+  graphical integrity (<em>The Visual Display of Quantitative Information</em>); the "lie
+  factor". The disclosures rendered here are specified in <code>DASHBOARD.md</code> step 4.
+  Terms in bold are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{claim:"Right. A threshold (>80%), a metric (crypto notional share), and a panel (Tier 3) that can refute it. If next month it's sports-dominated, the claim is proven wrong — and that's a real, useful claim, not a vibe.",
+      hype:"That's hype: nothing on any chart could ever falsify 'will win the future.' It commits to nothing and teaches nothing. The falsifiable threshold claim is the one that belongs."},
+   2:{both:"Right. State the unflattering level (0.7%) AND lead with the growth-rate framing. Choosing to emphasize the slope is fair; hiding the level to manufacture that framing is not. Show the embarrassing number, let the framing argue.",
+      rate:"Hiding the 0.7% to show only a steep line is the manufactured framing — true line, dishonest omission. State the level too.",
+      level:"Only the 0.7% buries the actual thesis (the slope). Honest is BOTH: tiny level, meaningful rate."},
+   3:{disc:"Right. Every number carries assumptions; the only question is whether you disclosed them. B named the proxy, the both-sides counting, and the window — so a careful reader can judge it. Undisclosed precision hides exactly what matters.",
+      prec:"Looking precise isn't being trustworthy. A bare number hides its assumptions; the disclosed one lets the reader judge it. B wins.",
+      eq:"Not equal — disclosure is the differentiator. The reader who knows the assumptions can trust (or discount) the number deliberately."},
+   4:{no:"Right. Correct arithmetic under a false label is still a lie — by omission and mislabeling. 'today-so-far' is not '24h'; summed both-sides isn't unambiguous 'market size'. The error throws no exception and fails no test, only the reader. Audit the framing, not just the math.",
+      yes:"The math being right isn't enough. A wrong label ('24h' for today-so-far) and an undisclosed double-count mislead with true numbers. That's the silent lie this whole arc trained you to catch."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You caught the lie that needs no wrong number — a false label over correct math. That instinct closes the arc.':'Re-read "correct numbers can still lie" — Q4 is the whole point.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

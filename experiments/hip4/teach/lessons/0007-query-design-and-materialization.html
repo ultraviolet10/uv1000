@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0007 · Query Design &amp; Materialization</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#b43b6a; --accent-soft:#fbe9f0; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#82264a}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#e89bbb;font-weight:600}pre .red{color:#f08a82}pre .grn{color:#8fd9ab}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  .die{background:var(--bad-soft);border:1px solid #f4c8c4}.die h4{color:var(--bad)}
+  .degrade{background:var(--good-soft);border:1px solid #bfe6d0}.degrade h4{color:var(--good)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#e89bbb}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  .arc{font-family:var(--sans);font-size:13.5px;background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin:18px 0;color:#82264a}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0007 · Codebase Design · at the SQL layer</p>
+  <h1>Query design &amp; materialization</h1>
+  <p class="sub">The dedupe rule now lives in three files. Where should it <em>actually</em> live?</p>
+  <div class="mission">Mission tie-in: codebase-design judgment doesn't stop at the language boundary.
+  SQL is code. "Where does this logic live so it can't be half-applied" is the same
+  question whether it's a Python module or a CTE copied across dashboards.</div>
+
+  <div class="callback">↩ <b>Callback to L0006 + L0004.</b> You just learned the <code>(coin, day)</code> MAX-collapse is the
+  one transform that keeps every volume number honest. L0004 taught: single-source
+  load-bearing knowledge (the schema) so it can't drift. Those two ideas now collide —
+  the honest transform is currently copy-pasted into three saved queries.</div>
+
+  <h2>Idea one: a load-bearing transform copied N times is N chances to drift</h2>
+  <p class="lead">Our three Tier queries each open with the identical <code>per_coin_day</code> CTE. The day
+  someone "tweaks" one copy and forgets the <code>MAX</code>, that one panel goes ~288&times; off
+  while the other two stay right — a dashboard that <strong>disagrees with itself</strong>, with
+  no error.</p>
+  <div class="card">This is the L0006 silent bug wearing a codebase-design hat. Duplication isn't
+  bad because it's ugly; it's bad because the copies can <em>diverge silently</em>. The
+  correctness rule ("always dedupe to grain before summing") has no single home that
+  guarantees it's applied everywhere.</div>
+
+  <h2>Idea two: three honest places to put it — each a real tradeoff</h2>
+  <div class="axis">
+    <div class="box die"><h4>A · Recompute in each query (today)</h4>
+      Copy the CTE into every panel. <b>Pro:</b> zero new infrastructure, always fresh,
+      nothing to backfill. <b>Con:</b> drift risk; every panel re-scans all snapshots.
+      Fine while it's 3 queries and the scan is cheap.</div>
+    <div class="box degrade"><h4>B · Materialize a daily rollup</h4>
+      One scheduled query writes <code>hip4_daily_notional (coin, day, notional)</code>; panels
+      read that. <b>Pro:</b> the dedupe lives in <em>one</em> place; panels are tiny + fast.
+      <b>Con:</b> a new moving part — staleness lag, a backfill, another thing that can
+      break.</div>
+  </div>
+  <p>There's a third: push the rollup <em>into the poller</em> (write a daily table at ingest).
+  Cleanest single-source, but it moves a presentation concern into the ingest path
+  and couples them. The point isn't one right answer — it's that <strong>"where does the
+  shared transform live" is a deliberate design call</strong>, sized to how many consumers it
+  has and how expensive recompute is.</p>
+
+  <h2>Idea three: materialization is a cache — and a cache is a new failure mode</h2>
+  <p>The instant you precompute, you own freshness. A materialized daily table is one
+  scheduled refresh away from silently serving yesterday's numbers, and it needs a
+  backfill for history. You buy speed + single-source with <em>staleness risk + an extra
+  moving part</em>. Worth it when recompute is slow <em>and</em> reused widely <em>and</em> some lag is
+  acceptable. Not before.</p>
+
+  <h2>Idea four: parameterize once, reuse across panels</h2>
+  <p>The flip side of don't-duplicate: <em>do</em> reuse. One Tier-1 query returns four columns
+  and drives four counter widgets; <code>{{category}}</code> lets growth + composition share a
+  filter instead of forking per-class. A parameter is a seam — it turns N near-identical
+  queries into one.</p>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>A correctness-critical transform wants one home.</strong> If it's copied, the copies will drift — and silently.</li>
+    <li><strong>Recompute until it hurts; materialize when it does.</strong> Don't add a cache (and its staleness) before scan cost or reuse justifies it.</li>
+    <li><strong>Every cache is a freshness contract.</strong> Materializing trades recompute for staleness + a new thing that breaks. Name that trade out loud.</li>
+    <li><strong>Parameterize to collapse near-duplicates.</strong> One query + a param beats five copies that drift.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="drift">
+      <p class="scenario"><b>1.</b> The <code>per_coin_day</code> dedupe CTE is pasted into all three Tier queries. The biggest risk?</p>
+      <div class="opts"><button class="opt" data-v="drift">One copy edited &rarr; panels silently disagree</button><button class="opt" data-v="perf">Slightly slower</button><button class="opt" data-v="none">No real risk</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="cond">
+      <p class="scenario"><b>2.</b> When is materializing <code>hip4_daily_notional</code> actually worth it?</p>
+      <div class="opts"><button class="opt" data-v="cond">Recompute slow + reused widely + lag acceptable</button><button class="opt" data-v="always">Always — precompute is best practice</button><button class="opt" data-v="never">Never — always recompute</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="onehome">
+      <p class="scenario"><b>3.</b> Given 3 panels today (cheap scans), where should the dedupe rule live?</p>
+      <div class="opts"><button class="opt" data-v="onehome">Keep recompute, but treat the CTE as one source (copy from a comment'd canonical)</button><button class="opt" data-v="mat">Materialize now, pre-emptively</button><button class="opt" data-v="ten">Inline it differently per panel</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="stale">
+      <p class="scenario"><b>4.</b> You materialize the daily table on a 1h schedule. What new failure mode did you just sign up for?</p>
+      <div class="opts"><button class="opt" data-v="stale">Silent staleness + a backfill to own</button><button class="opt" data-v="free">None, it's strictly better</button><button class="opt" data-v="slow">Panels get slower</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Worth chewing on: "Isn't pushing the daily rollup into the poller
+  the cleanest single-source — write <code>hip4_daily_notional</code> at ingest and never dedupe
+  at read time again?" (Answer: it's tempting, but it bakes a <em>presentation</em> grain into
+  the <em>ingest</em> path. If your grain understanding changes, raw snapshots can be re-shaped;
+  a baked daily table must be migrated/backfilled. "Store raw, shape late" (L0006) usually
+  wins until read cost forces materialization. The senior move is knowing it's a coupling
+  choice, not a free cleanup.)</div>
+
+  <p class="next"><strong>Next — L0008:</strong> presenting data honestly. The dashboard makes a falsifiable claim
+  (">80% crypto &rarr; it's an options product, not a Polymarket competitor"). We'll frame
+  it so it can be <em>proven wrong</em> — and treat the volume-approximation disclosure as a
+  feature, the way you already argued in L0006.</p>
+
+  <p class="foot"><sup>1</sup> Materialized views as a recompute/staleness tradeoff: Kleppmann, <em>DDIA</em>
+  ch. on derived data &amp; materialized views. DRY &amp; single-source-of-truth applied to data
+  transforms: dbt's model/ref pattern exists precisely to give a shared transform one
+  home. Our duplicated CTE + canonical comment lives in <code>queries/*.sql</code>. Terms in bold
+  are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{drift:"Right. Duplication's real danger isn't ugliness or speed — it's silent divergence. Edit one copy, forget the MAX, and that panel is ~288× off while the others are correct. A dashboard that disagrees with itself, no error raised. Same enemy as L0006, wearing a codebase-design hat.",
+      perf:"Re-scanning snapshots three times is a minor cost. The real risk is the copies drifting — one gets edited, the panels silently disagree.",
+      none:"There is a real risk: three copies of a correctness-critical rule can diverge. One bad edit and a single panel goes silently 288× off."},
+   2:{cond:"Right. Materialize when recompute is genuinely slow AND many consumers reuse it AND some staleness is tolerable. All three. Absent that, recompute stays fresh and adds no moving parts.",
+      always:"Precompute isn't free — it adds staleness and a backfill. With 3 cheap queries it's premature. Materialize when recompute cost or reuse justifies it.",
+      never:"Never is too absolute — once scans are slow and widely reused, a materialized rollup earns its keep. It's conditional, not forbidden."},
+   3:{onehome:"Right. With 3 cheap panels, recompute is fine — but the rule still wants ONE source of truth. The pragmatic version: a single canonical CTE (one commented home) the others copy verbatim, until scan cost justifies a real materialized table. Single-source the intent even before you single-source the infrastructure.",
+      mat:"Materializing now buys speed you don't need yet and signs you up for staleness + a backfill. Premature. Single-source the CTE first; materialize when cost forces it.",
+      ten:"Inlining it differently per panel is the worst case — that's exactly the drift that makes panels silently disagree."},
+   4:{stale:"Right. A scheduled refresh means the table can silently serve stale numbers between runs, and you now owe a historical backfill. You traded recompute cost for freshness risk + a new moving part. Name that trade before taking it.",
+      free:"Not free — you bought speed with staleness risk and a backfill obligation. Every cache is a freshness contract.",
+      slow:"Panels get FASTER (they read a small table). The cost is elsewhere: staleness between refreshes and a backfill to own."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You sized the design to the consumers + cost, and named the staleness trade. That judgment is the lesson.':'Re-read "recompute until it hurts" — premature materialization and silent drift are the two traps.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>
