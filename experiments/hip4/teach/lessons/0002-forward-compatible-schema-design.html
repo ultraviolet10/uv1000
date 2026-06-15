@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0002 · Forward-Compatible Schema Design</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#1a6db4; --accent-soft:#e7f1fb; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:40px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#134a78}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:52px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:23px;margin:34px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}
+  .lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:13px;line-height:1.5;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}
+  pre b{color:#5fb0ec;font-weight:600}
+  pre .red{color:#f08a82}.pre .grn{color:#8fd9ab}.pre .dim{color:#999}
+  .card{border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:620px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14.5px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+  .cheap{background:var(--good-soft);border:1px solid #bfe6d0}.cheap h4{color:var(--good)}
+  .expensive{background:var(--bad-soft);border:1px solid #f4c8c4}.expensive h4{color:var(--bad)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:130px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .legend{font-family:var(--sans);font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 18px}
+  .pill{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:20px}
+  .pill.cheap{background:var(--good-soft);color:var(--good)}.pill.exp{background:var(--bad-soft);color:var(--bad)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#5fb0ec}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}
+  .foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0002 · Systems &amp; Codebase Design</p>
+  <h1>Forward-compatible schema design</h1>
+  <p class="sub">Commit to the decisions that are expensive to change. Stay loose on the cheap ones.</p>
+  <div class="mission">Mission tie-in: AI will happily generate a schema from your spec in seconds.
+  Whether that schema survives contact with six months of dashboard queries is a
+  judgment AI cannot make for you. This is the judgment.</div>
+
+  <div class="callback">↩ <b>Callback to L0001.</b> You missed Claim 2 — "mirror the curated table exactly,"
+  a confident claim about a table you can't see. That was not a typo; it is the
+  exact decision we're about to make. This lesson is that claim, turned into a skill.</div>
+
+  <h2>The one idea</h2>
+  <p class="lead">A schema is the most expensive thing to change in a data system, because
+  <em>everything downstream is shaped by it</em> — every query, every dashboard, every
+  consumer. So you sort schema decisions into two piles: <strong>cheap to change later</strong>
+  and <strong>expensive to change later</strong> — and you spend almost all your design effort,
+  and all your verification budget, on the expensive pile.</p>
+
+  <div class="axis">
+    <div class="box cheap"><h4>Cheap later (stay loose)</h4>
+      Adding a new <em>nullable</em> column. Old rows read as NULL; old queries ignore it;
+      new code fills it. Backward- and forward-compatible by construction.</div>
+    <div class="box expensive"><h4>Expensive later (get right now)</h4>
+      The <b>grain</b> (what one row means), the <b>key</b> (what makes a row unique),
+      and the <b>meaning</b> of an existing column. Changing any of these breaks or
+      silently corrupts every query already written against it.</div>
+  </div>
+
+  <h2>Three moves, from our actual five tables</h2>
+
+  <h3>1 · Design for the change you can already see</h3>
+  <p><code>hip4_snapshots</code> mirrors Dune's curated <code>hyperliquid.market_data</code>
+  column-for-column — even the perp-only columns (<code>funding</code>, <code>oracle_px</code>,
+  <code>open_interest</code>) that are always NULL for our binary markets.</p>
+<pre><span class="c"># Today: we self-ingest. Tomorrow: Dune curates HIP-4 rows natively.</span>
+<span class="c"># Because the columns already line up, the migration is one line:</span>
+SELECT * FROM hip4_snapshots          <span class="c">-- our table</span>
+<span class="dim">-- becomes -></span>
+SELECT * FROM hyperliquid.market_data <span class="c">-- their table. Every query above survives.</span></pre>
+  <p>We pay a small, ugly cost now (carrying dead NULL columns) to make a foreseeable
+  future migration <em>free</em>. That trade — small certain cost now for a large avoided
+  cost later — is the heart of forward-compatibility.<sup>1</sup></p>
+
+  <h3>2 · NULL + TODO for known-unknowns</h3>
+  <p>The spec wants <code>class</code>, <code>expiry</code>, <code>target_price</code>, <code>deploy_type</code>.
+  The API gives us none of them as structured fields (you proved this in L0001).
+  We have two options:</p>
+  <div class="axis">
+    <div class="box expensive"><h4>Wait until we can fill them</h4>
+      Add the columns only once we have a source. But then <em>adding</em> them later is a
+      schema change that ripples — and every query written meanwhile has no slot for them.</div>
+    <div class="box cheap"><h4>Add them now, nullable, documented</h4>
+      The <em>shape</em> is stable from day one. Enrichment becomes a pure UPDATE, not a
+      migration. Queries can reference <code>class</code> today and just get NULLs until we backfill.</div>
+  </div>
+  <p>We chose the cheap-later move: stable nullable columns now, enrich in place later.
+  A nullable column is the cheapest unit of optionality a schema has — use it to
+  buy room for the parts of the future you can't yet see.</p>
+
+  <h3>3 · Model the real grain, even when the spec missed it</h3>
+  <p>The spec's <code>hip4_markets</code> had no concept of a <em>question</em>. The live API
+  revealed one: "2026 World Cup Champion" is one <em>question</em> grouping ~48 binary
+  <em>outcomes</em> (one per team) plus a fallback. Composition and drill-down charts are
+  impossible without that link. So we added <code>question_id</code>, <code>question_name</code>,
+  <code>is_fallback</code>.</p>
+  <div class="card">This is the <em>expensive</em> pile. The grain of <code>hip4_markets</code> — "one row per
+  <code>#N</code> side, tagged with its question" — is the one decision here that a later change
+  would force a rewrite of. Adding the nullable enrichment columns (move 2) is
+  cheap; getting the grain wrong is not. That asymmetry tells you where to slow down.</div>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>Name the grain first.</strong> "One row = one ____." If you can't finish that sentence crisply, you are not ready to write the schema.</li>
+    <li><strong>Pin the key.</strong> What makes a row unique? For snapshots it's <code>(time, coin)</code> — and that same key is your idempotency anchor (next lesson).</li>
+    <li><strong>Make unknowns nullable, not absent.</strong> Add the column, leave it NULL, write the TODO. Optionality is almost free; restructuring is not.</li>
+    <li><strong>Verify the expensive claims — but only when the cost lands.</strong> We're mirroring a curated table we haven't queried. The mirror only matters at <em>migration</em> time (Stage 2+), so we flag it now and verify then. Verifying earlier is just procrastination with extra steps.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <p>For each proposed change to our schema, call it: cheap-to-change-later (ship it,
+  stay loose) or expensive (stop, get it right now).</p>
+  <div class="legend">
+    <span><span class="pill cheap">Cheap later</span> ship it</span>
+    <span><span class="pill exp">Expensive</span> get it right now</span>
+  </div>
+
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="cheap">
+      <p class="scenario"><b>1.</b> We later get a volume source and want to add <code>open_interest_usd</code> to <code>hip4_snapshots</code> as a new nullable column.</p>
+      <div class="opts"><button class="opt" data-v="cheap">Cheap later</button><button class="opt" data-v="exp">Expensive</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="exp">
+      <p class="scenario"><b>2.</b> We realize <code>hip4_snapshots</code> should be one row per <em>outcome</em> (YES+NO together), not one row per <code>#N</code> side. We want to change it after 3 months of data.</p>
+      <div class="opts"><button class="opt" data-v="cheap">Cheap later</button><button class="opt" data-v="exp">Expensive</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="exp">
+      <p class="scenario"><b>3.</b> <code>day_ntl_vlm</code> has been storing base-unit volume (contracts), but downstream queries assumed USD notional. We want to "fix" it to mean USD going forward, same column.</p>
+      <div class="opts"><button class="opt" data-v="cheap">Cheap later</button><button class="opt" data-v="exp">Expensive</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="cheap">
+      <p class="scenario"><b>4.</b> We want to start populating the already-existing, currently-NULL <code>class</code> column by backfilling a keyword classifier.</p>
+      <div class="opts"><button class="opt" data-v="cheap">Cheap later</button><button class="opt" data-v="exp">Expensive</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Strong challenge to try: "If nullable columns are so cheap,
+  why not add 50 of them now just in case?" (Short answer: a schema is also
+  communication — every column is a promise that it might mean something. Dead
+  columns rot, mislead readers, and invite buggy queries. Optionality is cheap;
+  noise is not. Add the unknowns the mission actually names, no more.)</div>
+
+  <p class="next"><strong>Next checkpoint → L0003, Idempotency &amp; at-least-once delivery.</strong> This is the
+  one we deliberately left open: you will <em>decide</em> the snapshot write strategy
+  (clear-all + reinsert vs poller-side dedupe), armed with the fact that Dune has
+  no row-level delete. We teach, then you choose. It lands at the snapshot writer.</p>
+
+  <p class="foot"><sup>1</sup> The framing of forward/backward compatibility and nullable-as-optionality
+  is from Kleppmann, <a href="https://dataintensive.net/">Designing Data-Intensive Applications</a>, ch. 4 (encoding &amp; evolution).
+  Schema as a rippling contract: the build doc's own "When blocked" rule. Terms in
+  bold are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{cheap:"Right. New nullable column = old rows read NULL, old queries unaffected, new code fills it. The canonical cheap, forward-compatible change.",
+      exp:"Not expensive — it's a new *nullable* column. Nothing existing breaks. This is the safe pile; ship it."},
+   2:{exp:"Right. This changes the GRAIN — what one row means. Every existing row and every query written against per-side rows is now wrong. This is a rewrite + backfill, the most expensive change there is. Get the grain right up front (we did: one row per #N side).",
+      cheap:"No — this redefines what a row IS. Per-side vs per-outcome is the grain, and changing grain invalidates all historical rows and queries. Maximally expensive."},
+   3:{exp:"Right. Silently changing the MEANING of an existing column is the most dangerous change of all: no error fires, but every historical row now means something different from new ones, and every query is quietly wrong. If the meaning must change, add a NEW column (day_ntl_vlm_usd) — never repurpose.",
+      cheap:"Dangerous miss. Redefining a live column's meaning corrupts the time series invisibly — old USD-assuming queries keep running but lie. Never repurpose a column; add a new one."},
+   4:{cheap:"Right. The column already exists and is nullable; backfilling it is a pure UPDATE, not a schema change. Exactly the optionality we bought in move 2.",
+      exp:"Not expensive — the column already exists (we added it nullable on purpose). Filling it is an UPDATE, no migration. That was the whole point of adding it early."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You can feel the asymmetry now: nullable additions are free, grain/meaning changes are rewrites.':'Re-read the two piles — the trap is always a change to grain or to an existing column’s meaning.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0003 · Idempotency &amp; At-Least-Once Delivery</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#6a3bb4; --accent-soft:#f0e9fb; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#4a2580}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:13px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#b794e6;font-weight:600}pre .red{color:#f08a82}pre .grn{color:#8fd9ab}pre .dim{color:#999}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:16px 18px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 8px;font-size:13px;letter-spacing:.02em}
+  .box ul{margin:8px 0 0;padding-left:18px}.box li{margin:5px 0}
+  .opt-a{background:#fff;border:1.5px solid var(--line)}
+  .opt-b{background:var(--good-soft);border:1.5px solid var(--good)}
+  .opt-b h4{color:var(--good)}
+  .tag{display:inline-block;font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:20px;margin-left:6px;vertical-align:middle}
+  .tag.win{background:var(--good-soft);color:var(--good)}.tag.no{background:var(--bad-soft);color:var(--bad)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .decision{font-family:var(--sans);background:#1e1e1e;color:#eee;border-radius:14px;padding:24px 26px;margin:34px 0}
+  .decision h3{color:#fff;margin:0 0 12px;font-size:19px}
+  .decision b{color:#b794e6}
+  .ask{font-family:var(--sans);font-size:15px;background:var(--accent-soft);color:#4a2580;border-radius:12px;padding:18px 22px;margin:30px 0 0}
+  .ask b{color:var(--accent)}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.decision,.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0003 · Systems Design · teach-then-decide</p>
+  <h1>Idempotency &amp; at-least-once delivery</h1>
+  <p class="sub">A pipeline that can't safely retry isn't a pipeline. It's a time bomb with a cron schedule.</p>
+  <div class="mission">Mission tie-in: "make it retry-safe" is the kind of requirement AI nods at and
+  then quietly gets wrong. Knowing <em>where</em> the dedupe must live — and proving it —
+  is senior systems work. This lesson ends with a real decision only you can make.</div>
+
+  <div class="callback">↩ <b>Callback to L0002.</b> Your edge was <em>semantic</em> expense — silent corruption that
+  throws no error. Duplicate rows are exactly that: no crash, no red, just every
+  volume number quietly inflated. Same family of bug, new disguise.</div>
+
+  <h2>The one idea</h2>
+  <p class="lead">Networks fail mid-write. So any pipeline retries — and retries mean the same
+  record can arrive <strong>more than once</strong>. <strong>Idempotency</strong> is the property that
+  processing a record twice leaves the system in the same state as processing it
+  once. You don't avoid duplicate <em>delivery</em> (you can't); you make duplicate
+  delivery <em>harmless</em>.</p>
+
+  <h3>Three delivery guarantees</h3>
+  <div class="card" style="font-family:var(--sans);font-size:14.5px">
+    <p style="margin:6px 0"><b>At-most-once</b> — never retry. Simple, but you silently lose data on any
+    failure. For a volume metric, lost rows = undercount. Unacceptable.</p>
+    <p style="margin:6px 0"><b>At-least-once</b> — always retry until confirmed. You never lose data, but you
+    may write duplicates. Acceptable <em>only if</em> writes are idempotent.</p>
+    <p style="margin:6px 0"><b>Exactly-once</b> — the dream. In practice it's <em>at-least-once delivery +
+    idempotent writes</em>. There is no magic; there is a dedupe key.<sup>1</sup></p>
+  </div>
+  <p>Our target is the practical exactly-once: <strong>at-least-once + an idempotency key</strong>.
+  For snapshots that key is <code>(time, coin)</code> — the same pair we pinned as the table
+  KEY in L0002. One coin, one timestamp, one row. Ever.</p>
+
+  <h2>The real question: where does dedupe live?</h2>
+  <p>The key exists. But <em>something</em> has to enforce it. There are only three places:</p>
+  <ul class="checklist">
+    <li><strong>The sink</strong> enforces it — a UNIQUE constraint or UPSERT rejects/merges dupes. Best when available: the database is the source of truth.</li>
+    <li><strong>The source</strong> guarantees no replays — rarely true of the real world.</li>
+    <li><strong>The middle (your poller)</strong> enforces it — track what you've written, never write it twice.</li>
+  </ul>
+  <div class="card"><strong>Here's the constraint that forces the decision</strong> (verified live in Stage 0):
+  Dune's table API has <em>no UNIQUE, no UPSERT, and no row-level delete</em> — only
+  <code>insert</code> (append) and <code>clear</code> (wipe the whole table). <strong>The sink cannot enforce
+  our key.</strong> So dedupe must live in the middle. The only question left is <em>how</em>.</p>
+
+  <h2>The decision (you make this)</h2>
+  <p>The original spec said "delete-by-date partition, then insert." That assumed a
+  partition delete Dune does not have. So the two real options are:</p>
+
+  <div class="axis">
+    <div class="box opt-a">
+      <h4>A · Clear-all + reinsert <span class="tag no">scales badly</span></h4>
+      Keep every snapshot locally; each cycle <code>clear</code> the whole Dune table and
+      re-upload the entire history.
+      <ul>
+        <li>+ Dead simple, self-healing (any past mistake gets overwritten).</li>
+        <li>− Re-uploads <em>all</em> data every 5 min. At day 30 you re-push ~250k rows
+        per cycle to write ~200 new ones. O(n) forever.</li>
+        <li>− A crash mid-clear leaves the table <em>empty</em>. Worst-case blast radius.</li>
+      </ul>
+    </div>
+    <div class="box opt-b">
+      <h4>B · Append-only + poller-side guard <span class="tag win">recommended</span></h4>
+      Append new rows only. The poller tracks what it has committed (a high-water
+      mark / dedup key) in <code>hip4_state.json</code>; on retry, skip already-written
+      <code>(time, coin)</code>.
+      <ul>
+        <li>+ O(new rows) per cycle. Scales flat forever.</li>
+        <li>+ A crash never wipes; worst case re-appends one un-acked batch, deduped.</li>
+        <li>− The <em>state file now guards correctness</em>, not just convenience. Bigger
+        blast radius on the state file → it must be durable + atomic (that's L0005).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="decision">
+    <h3>This is the trade you're choosing</h3>
+    <p style="margin:8px 0">Option A moves the risk to <b>write cost + a catastrophic-but-simple failure
+    mode</b> (empty table). Option B moves the risk to <b>the state file</b> — smaller,
+    survivable failures, but now the file is load-bearing for correctness.</p>
+    <p style="margin:8px 0">For an unbounded, append-mostly time series against a no-upsert sink, <b>B is
+    the standard answer</b> — it's exactly the <b>outbox pattern</b> this monorepo's worker
+    template already uses (a <code>dedup_key</code> + claim/mark-published). A is viable only
+    for tiny, fully-rederivable tables (which <code>pk_volumes</code>, a weekly hand-upload,
+    actually is — so we may use A <em>there</em>).</p>
+    <p style="margin:8px 0">→ <b>My recommendation: B for snapshots.</b> But the call is yours, and the next
+    thing I build depends on it. Tell me in the chat.</p>
+  </div>
+
+  <h2>Check your model</h2>
+  <div class="legend" style="font-family:var(--sans);font-size:13px;color:var(--muted);margin:0 0 10px">Answer each; immediate feedback.</div>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="alo">
+      <p class="scenario"><b>1.</b> Your insert to Dune succeeds, but the process crashes before it records that success. On restart it re-inserts the same batch. With no dedupe, what did you just create?</p>
+      <div class="opts"><button class="opt" data-v="alo">Duplicate rows</button><button class="opt" data-v="lost">Lost rows</button><button class="opt" data-v="none">No problem</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="sink">
+      <p class="scenario"><b>2.</b> If Dune <em>did</em> support a UNIQUE constraint on <code>(time, coin)</code>, where should dedupe ideally live?</p>
+      <div class="opts"><button class="opt" data-v="sink">The sink</button><button class="opt" data-v="poller">The poller</button><button class="opt" data-v="source">The source</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="state">
+      <p class="scenario"><b>3.</b> You pick Option B. Which component just became critical to <em>correctness</em> (not just convenience)?</p>
+      <div class="opts"><button class="opt" data-v="state">hip4_state.json</button><button class="opt" data-v="dune">The Dune table</button><button class="opt" data-v="api">The HL API</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="ok">
+      <p class="scenario"><b>4.</b> For <code>pk_volumes</code> — a tiny weekly hand-upload, fully re-derivable from public sources — is Option A (clear + reinsert) reasonable there?</p>
+      <div class="opts"><button class="opt" data-v="ok">Yes, fits A</button><button class="opt" data-v="no">No, never use A</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>Your move.</b> Reply in chat with <b>A</b> or <b>B</b> for the snapshot writer (or argue
+  for a third option). I've recommended B. The moment you decide, I build the
+  snapshot writer + the idempotency test that runs a cycle twice and asserts the
+  row count doesn't move.</div>
+
+  <p class="next"><strong>Next → L0005, State as source of truth + graceful degradation.</strong> If you pick B,
+  the state file is now load-bearing — which is exactly why the next lesson is about
+  writing it atomically (tmp + rename) and why losing it loses settlement prices.
+  (L0004, module boundaries, rides along as we wire the poller's injected seams.)</p>
+
+  <p class="foot"><sup>1</sup> "Exactly-once = at-least-once + idempotence" and the where-dedupe-lives framing
+  follow Kleppmann, <a href="https://dataintensive.net/">Designing Data-Intensive Applications</a>, ch. 11 (stream processing)
+  &amp; ch. 9. Outbox pattern: see this repo's <code>apps/worker</code> template. Terms in bold are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{alo:"Right. This is the classic at-least-once hazard: the write landed, the ack didn't, the retry duplicates. No error fires — just silently inflated rows. That's why the key (time,coin) must be enforced somewhere.",
+      lost:"No — the insert succeeded, so nothing was lost. The danger is the opposite: the retry adds the batch a second time.",
+      none:"It is a problem — a silent one. Duplicate rows pass every 'did it run?' check while corrupting every volume number downstream."},
+   2:{sink:"Right. When the database can enforce uniqueness, let it — it's the single source of truth and can't be bypassed by a buggy client. We only push dedupe into the poller because Dune offers no UNIQUE/UPSERT.",
+      poller:"That's our fallback because Dune forces it — not the ideal. A client-side guard can be bypassed by a second writer or a reset state file. If the sink can enforce it, prefer the sink.",
+      source:"The source (the world) can almost never promise no replays. Don't build correctness on that hope."},
+   3:{state:"Right. In Option B the state file decides what's already written, so a lost or corrupt state file means dupes or gaps. It crosses from convenience to correctness — which is why it must be atomic and durable (L0005).",
+      dune:"Dune just appends what it's told; it can't dedupe (no UNIQUE). It's not the guardian here.",
+      api:"The API is a read source; it doesn't track what you've persisted."},
+   4:{ok:"Right. Option A's weakness is re-uploading large/growing data — but pk_volumes is tiny, weekly, and fully re-derivable. Clear+reinsert is simpler and perfectly safe there. Match the strategy to the table, don't apply one rule blindly.",
+      no:"Too absolute. A is bad for an unbounded time series, but ideal for a small, fully-rederivable table like pk_volumes. Engineering is matching tool to constraint, not banning tools."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You can see it now: duplicates are silent corruption, and the dedupe has to live somewhere you control.':'Re-read "where does dedupe live" — that’s the crux.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

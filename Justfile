@@ -76,6 +76,11 @@ exp-check name:
 exp-build name:
     pnpm --filter '@exp-{{name}}/*' run build
 
+# Passthrough to the hip4 Python experiment (uv island), e.g. `just hip4 test`.
+# Python experiments don't fit the pnpm `exp` recipe; they carry their own Justfile.
+hip4 +args:
+    just --justfile experiments/hip4/Justfile --working-directory experiments/hip4 {{args}}
+
 # --- Apps ---
 
 # Run the api with auto-reload on source changes

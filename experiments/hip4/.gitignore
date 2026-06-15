@@ -1,0 +1,10 @@
+# secrets + runtime state (never commit)
+.env
+hip4_state.json
+data/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

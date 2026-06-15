@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0004 · Seams &amp; Dependency Injection</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#0f8a6a; --accent-soft:#e4f5ef; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#0a5a45}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#6fd0ac;font-weight:600}pre .red{color:#f08a82}pre .grn{color:#8fd9ab}pre .dim{color:#999}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  .bad-b{background:var(--bad-soft);border:1px solid #f4c8c4}.bad-b h4{color:var(--bad)}
+  .good-b{background:var(--good-soft);border:1px solid #bfe6d0}.good-b h4{color:var(--good)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#6fd0ac}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0004 · Codebase Design</p>
+  <h1>Seams &amp; dependency injection</h1>
+  <p class="sub">Push the messy world to the edges. Keep a pure, testable core in the middle.</p>
+  <div class="mission">Mission tie-in: AI writes a function fine. Where the boundaries go — what
+  knows about the network, what stays pure, what can be tested without it — is the
+  architecture. That shape is yours to set, and it decides whether the codebase
+  stays changeable.</div>
+
+  <div class="callback">↩ <b>Callback to L0003.</b> You named the <em>sink</em> (Dune) and <em>source</em> (Hyperliquid).
+  Those are the two messiest things in this system — the network boundaries. This
+  lesson is about keeping them at arm's length so the logic between them stays clean.</div>
+
+  <h2>The one idea</h2>
+  <p class="lead">A <strong>seam</strong> is a place where you can swap one implementation for another
+  <em>without editing the code around it</em>. The three messiest things in any system
+  live at seams: the <strong>network</strong>, the <strong>clock</strong>, and the <strong>filesystem</strong>. Put a seam at
+  each, inject them from outside, and the core of your program becomes pure logic
+  you can test instantly with fakes.<sup>1</sup></p>
+
+  <h3>What that looked like in our poller</h3>
+  <p>The whole cycle takes its messy dependencies as arguments instead of reaching
+  out and grabbing them:</p>
+<pre><span class="c"># the seams, declared in one place</span>
+<b>@dataclass</b>
+<b>class</b> PollerDeps:
+    hl: HlClient          <span class="c"># the SOURCE seam  (network)</span>
+    dune: DuneClient      <span class="c"># the SINK seam    (network)</span>
+    now: Callable = _utcnow   <span class="c"># the CLOCK seam</span>
+    state_path: Path = STATE_PATH  <span class="c"># the FILESYSTEM seam</span>
+
+<b>def</b> run_cycle(deps: PollerDeps): ...  <span class="c"># pure orchestration, talks only to deps</span></pre>
+  <p>Because of those four seams, the entire test suite drives the real cycle with
+  zero network and zero waiting:</p>
+  <div class="axis">
+    <div class="box bad-b"><h4>Without seams</h4>
+      <code>run_cycle()</code> calls <code>requests.post</code>, <code>datetime.now()</code>, and opens the real
+      state file itself. To test it you need the live API up, the real clock, and a
+      scratch directory — so you mostly <em>don't</em> test it.</div>
+    <div class="box good-b"><h4>With seams (what we did)</h4>
+      Tests pass <code>FakeHl</code>, <code>FakeDune</code>, a frozen <code>now</code>, and a temp path.
+      <code>test_snapshot_idempotent_on_rerun</code> proves the no-dup guarantee in 0.1s,
+      offline. The seam is the difference between testable and not.</div>
+  </div>
+
+  <h3>The other move: one fact, one place</h3>
+  <p>Early on, the table column list lived in two files (the create-tables script and
+  the Dune client). That is a seam in the wrong place — a chance for two copies to
+  drift. We collapsed it into <code>schemas.py</code>, and now both provisioning and the
+  CSV writer import the <em>same</em> definition. A schema mismatch between "what we
+  created" and "what we insert" became structurally impossible.</p>
+  <div class="card"><strong>The principle underneath both moves:</strong> a module should have one reason to
+  change, and knowledge should live in exactly one place. Seams decouple things
+  that change for <em>different</em> reasons (the network vs your logic); single-source
+  collapses things that must change <em>together</em> (the schema and its inserts).</div>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>Find the I/O, push it to the edge.</strong> Network, clock, filesystem, randomness — these are seams. The core between them should be deterministic.</li>
+    <li><strong>Inject, don't reach.</strong> If a function grabs a global (the real clock, a module-level client), it can't be tested or reused. Pass it in.</li>
+    <li><strong>Name the module's one reason to change.</strong> <code>coins.py</code> changes if the #N convention changes. <code>dune_client.py</code> changes if Dune's API changes. If you can't name one reason, the module is doing too much.</li>
+    <li><strong>One fact, one place.</strong> Duplicated knowledge is a future bug waiting for the two copies to disagree.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <p>For each, decide the better design call.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="inject">
+      <p class="scenario"><b>1.</b> <code>run_cycle</code> needs the current time to compute the snapshot timestamp. Call <code>datetime.now()</code> inside it, or take a <code>now</code> callable as a dependency?</p>
+      <div class="opts"><button class="opt" data-v="inject">Inject now</button><button class="opt" data-v="call">Call now() inside</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="one">
+      <p class="scenario"><b>2.</b> The CSV column order must match the created table's columns. Define the columns in the poller, or import them from the same <code>schemas.py</code> that create_tables uses?</p>
+      <div class="opts"><button class="opt" data-v="one">Import from schemas</button><button class="opt" data-v="dup">Define in poller</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="pure">
+      <p class="scenario"><b>3.</b> <code>build_snapshot_rows(mids, time, vol)</code> takes plain data and returns plain rows — no network, no clock. Is that a feature or an accident?</p>
+      <div class="opts"><button class="opt" data-v="pure">Feature: pure core</button><button class="opt" data-v="meh">Doesn't matter</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="split">
+      <p class="scenario"><b>4.</b> You're tempted to put the HL HTTP calls, the #N math, and the Dune insert all in one <code>poller.py</code>. Good idea?</p>
+      <div class="opts"><button class="opt" data-v="split">No, separate modules</button><button class="opt" data-v="one2">Yes, one file</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Good challenge: "Isn't injecting everything just more
+  boilerplate?" (Answer: inject the things that are <em>hard</em> — I/O, clock, randomness,
+  anything non-deterministic or slow. Don't inject pure helpers like <code>coins.py</code>;
+  importing them directly is fine because they're deterministic and free to run.
+  Seams cost a little ceremony; spend it only where it buys testability.)</div>
+
+  <p class="next"><strong>Next → L0005, State as source of truth + graceful degradation.</strong> The last
+  seam we injected was the state file — and under your Option B choice it became
+  correctness-critical. The final lesson is about protecting it (atomic writes) and
+  about a loop that survives the network failing (backoff, skip, don't crash).</p>
+
+  <p class="foot"><sup>1</sup> "Seam" is from Michael Feathers, <em>Working Effectively with Legacy Code</em>; the
+  push-I/O-to-the-edges framing is "functional core, imperative shell" (Gary
+  Bernhardt). One-reason-to-change is the Single Responsibility Principle. Terms in
+  bold are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{inject:"Right. Injecting `now` makes the cycle deterministic: tests freeze time and assert exact timestamps (that's how the idempotency test pins T). Calling now() inside makes it untestable without monkey-patching.",
+      call:"That hard-wires the clock — a non-deterministic dependency — into your logic. Now you can't test timestamp behavior without patching globals. Inject it."},
+   2:{one:"Right. One fact, one place. Both create_tables and the CSV writer import COLUMNS from schemas.py, so 'what we created' and 'what we insert' can never disagree. Duplication here = a silent insert-mismatch bug later.",
+      dup:"That duplicates the column list. The day someone edits one and not the other, inserts break or land in the wrong columns — silently. Single-source it."},
+   3:{pure:"Right. A pure function (data in, data out, no I/O) is the most testable, reusable unit there is. Keeping the row-building logic pure and pushing the network to the client is 'functional core, imperative shell' on purpose.",
+      meh:"It matters a lot. Purity is why you can test the row logic with a dict literal and no network. Accidental or not, preserve it deliberately."},
+   4:{split:"Right. Three different reasons to change (HL API, the #N convention, Dune API) belong in three modules (hl_client, coins, dune_client). One file mixing them means any of three unrelated changes risks the others.",
+      one2:"That bundles three independent reasons-to-change into one file. A Dune API tweak shouldn't risk your coin math. Separate by reason-to-change."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You can see the shape now: messy I/O at the edges, pure logic in the middle, one fact in one place.':'Re-read "find the I/O, push it to the edge" — that’s the move.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

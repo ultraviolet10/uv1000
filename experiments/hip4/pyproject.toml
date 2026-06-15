@@ -1,0 +1,27 @@
+[project]
+name = "hip4-dune"
+version = "0.1.0"
+description = "Hyperliquid HIP-4 outcome-market ingestion into custom Dune tables"
+requires-python = ">=3.11"
+# Hard rule from the build doc: requests + stdlib only. No framework.
+dependencies = ["requests>=2.32"]
+
+[dependency-groups]
+dev = ["ruff>=0.8", "pytest>=8.3"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/F pyflakes+pycodestyle, I import-sort, UP pyupgrade, B bugbear, SIM simplify.
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# package isn't installed (package=false); put repo root on sys.path so `import hip4` works.
+pythonpath = ["."]
+
+[tool.uv]
+package = false

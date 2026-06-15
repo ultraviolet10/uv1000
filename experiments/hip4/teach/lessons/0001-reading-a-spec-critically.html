@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0001 · Reading a Spec Critically</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#b4541a; --accent-soft:#fdf1e7; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2; --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);
+    line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:40px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);
+    border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;
+    margin:24px 0 0;color:#6b3414}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin:52px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:23px;margin:34px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}
+  strong{font-weight:700}
+  em{font-style:italic}
+  .lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);
+    padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:13.5px;line-height:1.5;background:#1e1e1e;
+    color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}.pre .k{color:#c98a4b}
+  pre b{color:#e89b5a;font-weight:600}
+  pre .red{color:#f08a82}.pre .grn{color:#8fd9ab}
+  .card{border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:20px 0;background:#fff}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:620px){.twocol{grid-template-columns:1fr}}
+  .claim{border-radius:10px;padding:14px 16px;font-family:var(--sans);font-size:14.5px}
+  .claim h4{margin:0 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .said{background:#f3f4f6;border:1px solid #e4e4e7}
+  .said h4{color:var(--muted)}
+  .real{background:var(--bad-soft);border:1px solid #f4c8c4}
+  .real h4{color:var(--bad)}
+  .verdict{background:var(--good-soft);border:1px solid #bfe6d0}
+  .verdict h4{color:var(--good)}
+  .pill{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:20px;vertical-align:middle}
+  .pill.v{background:var(--bad-soft);color:var(--bad)}
+  .pill.a{background:var(--good-soft);color:var(--good)}
+  .pill.s{background:var(--warn-soft);color:var(--warn)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:12px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  /* quiz */
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}
+  .q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;
+    padding:11px 12px;font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;
+    text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft);color:#185c3a}
+  .fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .legend{font-family:var(--sans);font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 18px}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;
+    padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#e89b5a}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}
+  .foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  sup a{text-decoration:none;font-weight:700}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0001 · Planning &amp; Scoping</p>
+  <h1>Reading a spec critically</h1>
+  <p class="sub">The senior reflex: a spec is a hypothesis, not the truth.</p>
+  <div class="mission">Mission tie-in: AI can implement a spec faster than you can type. It cannot
+  tell you which line of the spec is <em>wrong</em>. That judgment is the work that stays yours.</div>
+
+  <h2>The one idea</h2>
+  <p class="lead">A spec is a set of <strong>claims</strong> made by someone who could not run the
+  system at the moment they wrote it. Some claims are facts. Some are guesses
+  dressed as facts. The strategic skill is not <em>following</em> the spec faster — it is
+  knowing <strong>which claims to verify before you build on them</strong>, and which conflicts to
+  <strong>surface instead of silently resolving</strong>.</p>
+
+  <p>We call this <strong>spec-as-hypothesis</strong>. You just watched it happen twice in the
+  planning session for the HIP-4 → Dune pipeline. Let us replay both, because the
+  artifacts are real and they are yours.</p>
+
+  <h2>Artifact 1 — A conflict you must surface, not swallow</h2>
+  <p>The HIP-4 build doc said, plainly:</p>
+  <div class="twocol">
+    <div class="claim said"><h4>What the spec said</h4>"Small modules, no framework. <b>Python 3.11+</b>, requests, stdlib csv/json."</div>
+    <div class="claim real"><h4>What the repo was</h4>A <b>zero-build TypeScript pnpm monorepo</b>. Its worker template, at <code>run.ts:37</code>, literally said: <em>"a real pipeline (e.g. <b>hip4-dune</b>) injects a Hyperliquid client here."</em></div>
+  </div>
+  <p>Two documents, both authoritative, in direct contradiction. A junior resolves
+  this silently — picks one, starts typing, and buries a decision the team needed
+  to see. <strong>The senior move is to name the conflict and hand the choice back</strong>,
+  with the tradeoffs made legible: Python honours the doc but becomes an island
+  outside <code>just</code>/<code>oxlint</code>/the catalog; TypeScript fits the repo whose template was
+  <em>built</em> for this experiment.</p>
+  <div class="card"><strong>The lesson is not "you chose Python."</strong> You did, and that is fine — it
+  was an informed call you now own. The lesson is that a one-word claim
+  (<code>Python</code>) sat on top of a <em>structural</em> decision affecting tooling, CI, and
+  every future experiment. Spotting that the small word hides the big decision —
+  that is the muscle.</div>
+
+  <h2>Artifact 2 — A "fact" that was simply false</h2>
+  <p>The spec stated domain facts with total confidence. One of them:</p>
+  <div class="claim said" style="margin:14px 0">
+    <h4>What the spec said (domain fact #2)</h4>
+    "<code>outcomeMeta</code> <code>description</code> is pipe-delimited <code>key:value</code> pairs: class,
+    underlying, expiry (<code>YYYYMMDD-HHMM</code>, UTC), targetPrice, period."
+  </div>
+  <p>Operating rule #1 of that same doc said: <em>"Verify, don't assume API shapes …
+  confirmed with a live curl before parsing code is written."</em> So we did. One command:</p>
+<pre><span class="c"># the cheapest possible test of a load-bearing assumption</span>
+curl -s -X POST https://api.hyperliquid.xyz/info \
+  -H "Content-Type: application/json" \
+  -d '{"type":"outcomeMeta"}'</pre>
+  <div class="claim real">
+    <h4>What the API actually returned</h4>
+    <code>{ outcomes:[ {outcome, name, <b>description: "&lt;long English prose&gt;"</b>,
+    sideSpecs:[2], quoteToken} ], questions:[…] }</code><br><br>
+    No pipes. No <code>key:value</code>. No <code>class</code>, no structured <code>expiry</code>, no
+    <code>targetPrice</code>. The description was a <b>paragraph of plain English</b>. The whole
+    parsing strategy the spec implied <b>could not exist</b>.
+  </div>
+  <p>And the bigger one. The spec's #1 named risk was <code>fetch_asset_ctxs()</code> — where
+  do volume and open interest for <code>#N</code> coins come from? The spec assumed
+  <code>metaAndAssetCtxs</code>. The curl:</p>
+  <div class="twocol">
+    <div class="claim said"><h4>Assumed source</h4><code>metaAndAssetCtxs</code> → per-coin <code>dayNtlVlm</code>, <code>openInterest</code> for outcome coins.</div>
+    <div class="claim real"><h4>Reality</h4>That endpoint's universe held <b>230 perp coins and zero <code>#N</code> coins.</b> So did spot (306, zero). The assumed source <b>does not contain the data at all.</b></div>
+  </div>
+  <p>Had we coded to the spec, <code>fetch_asset_ctxs()</code> would have parsed an empty
+  result forever and silently written NULLs — a bug that looks like "no volume
+  yet" rather than "wrong endpoint." Instead, one more probe found
+  <code>candleSnapshot</code> <em>does</em> serve <code>#N</code> coins with a volume field. The fix existed;
+  we only found it because we refused to trust the doc.</p>
+  <div class="claim verdict"><h4>The payoff</h4>Three wrong assumptions caught in <b>four curl commands, before a single
+  line of parsing code.</b> Each would have been a multi-hour debugging session if
+  discovered after building on it — or worse, a silent data-quality bug shipped to
+  a public dashboard.</div>
+
+  <h2>The skill, distilled</h2>
+  <p>You cannot verify <em>everything</em> — that is just procrastination. Seniority is
+  triage. Run each spec claim through this filter:</p>
+  <ul class="checklist">
+    <li><strong>Is it load-bearing?</strong> Will code parse, branch, or store based on it? (The shape of <code>outcomeMeta</code> = yes. The colour of a chart = no.)</li>
+    <li><strong>Is it external?</strong> Does it describe a system you do not control — an API, a DB's guarantees, another team's service? External + load-bearing = verify <em>now</em>. The docs are a rumour; the live response is the contract.</li>
+    <li><strong>Is it expensive to discover late?</strong> A wrong schema assumption ripples into every downstream query. The cost of being wrong, times the lateness of discovery, is your priority score.</li>
+    <li><strong>Is it a conflict, not a question?</strong> When two authorities disagree, you do not pick — you <em>surface</em>. Resolving a structural conflict silently is how juniors create the messes seniors get paged for.</li>
+  </ul>
+  <p>Everything that survives the filter, you <strong>verify with the cheapest possible
+  test</strong> — and a <code>curl</code> saved to a <code>samples/</code> folder is about as cheap as truth gets.</p>
+
+  <h2>Now you try it</h2>
+  <p>Here are four more claims pulled from the actual HIP-4 spec. For each, make the
+  call a senior makes. No peeking — decide, then check.</p>
+  <div class="legend">
+    <span><span class="pill v">Verify now</span> external + load-bearing</span>
+    <span><span class="pill a">Safe to assume</span> low cost / internal</span>
+    <span><span class="pill s">Surface it</span> conflict or gap for a human</span>
+  </div>
+
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="v">
+      <p class="scenario"><b>Claim 1.</b> "Coin notation: <code>#N</code> where <code>N = 10·outcome_index + side_index</code>. Side index even = YES, odd = NO." Your <code>coins.py</code> will encode/decode every symbol with this formula.</p>
+      <div class="opts"><button class="opt" data-v="v">Verify now</button><button class="opt" data-v="a">Safe to assume</button><button class="opt" data-v="s">Surface it</button></div>
+      <div class="fb"></div>
+    </div>
+
+    <div class="q" data-correct="v">
+      <p class="scenario"><b>Claim 2.</b> "<code>hip4_snapshots</code> schema mirrors Dune's curated <code>hyperliquid.market_data</code> exactly, so migration is a <code>FROM</code> swap." You are about to define five Dune tables to match it.</p>
+      <div class="opts"><button class="opt" data-v="v">Verify now</button><button class="opt" data-v="a">Safe to assume</button><button class="opt" data-v="s">Surface it</button></div>
+      <div class="fb"></div>
+    </div>
+
+    <div class="q" data-correct="s">
+      <p class="scenario"><b>Claim 3.</b> The spec lists <code>deploy_type</code> (canonical vs builder) and <code>deployer</code> as columns "where the API exposes them." Your curls show <em>no</em> field for either anywhere in <code>outcomeMeta</code>.</p>
+      <div class="opts"><button class="opt" data-v="v">Verify now</button><button class="opt" data-v="a">Safe to assume</button><button class="opt" data-v="s">Surface it</button></div>
+      <div class="fb"></div>
+    </div>
+
+    <div class="q" data-correct="a">
+      <p class="scenario"><b>Claim 4.</b> The spec says write the state file atomically with "tmp file + rename." You will implement it with Python's <code>os.replace()</code>.</p>
+      <div class="opts"><button class="opt" data-v="v">Verify now</button><button class="opt" data-v="a">Safe to assume</button><button class="opt" data-v="s">Surface it</button></div>
+      <div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer the four to see your read.</div>
+  </div>
+
+  <div class="ask">💬 <b>I'm your teacher for this — ask me anything.</b> Push back on a verdict you
+  disagree with. Good challenge: "Claim 1 is just math, why verify it?" (Answer: because
+  the <em>parity convention</em> — which side is even — is an external fact about how
+  <em>they</em> numbered things, and getting it backwards mislabels every YES/NO. The
+  formula is internal; the convention is the contract. Worth one assertion against a
+  known market.)</div>
+
+  <p class="next"><strong>Next checkpoint → L0002, Forward-compatible schema design.</strong> We are about to
+  define those five Dune tables. The spec says to mirror a curated table we cannot
+  see, and our curls revealed a whole grouping layer (<code>questions</code>) the spec
+  ignored. You will decide what shape to commit to when the future is partly
+  unknown. That lesson lands when we build <code>create_tables.py</code>.</p>
+
+  <p class="foot">Sources: live captures in <code>/tmp/hl_*.json</code> (this session) ·
+  <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets">HIP-4 docs</a> ·
+  <a href="https://martinfowler.com/articles/practical-test-pyramid.html">Fowler, contract tests</a> ·
+  <a href="https://www.hyrumslaw.com/">Hyrum's Law</a>.
+  See <code>../GLOSSARY.md</code> for terms in bold.</p>
+</div>
+
+<script>
+  var EXPL = {
+    1:{v:"Right. External (their API + their numbering convention) and maximally load-bearing — every symbol decode depends on it. Cheapest test: assert the formula against one known market (#1040/#1041) from a live allMids. We did exactly this; it held.",
+       a:"Tempting — it looks like pure arithmetic. But the *parity convention* (even=YES) is an external fact about how Hyperliquid numbered sides; get it backwards and you silently mislabel every YES/NO. Verify with one assertion.",
+       s:"It's not a conflict or a gap — it's a checkable fact. Don't escalate what you can confirm in one curl. Verify it yourself."},
+    2:{v:"Right. You literally cannot see the curated table from the docs alone, yet five table definitions will be built to match it. External + load-bearing + expensive-to-fix-later. Query the real column list before committing the schema.",
+       a:"This is the trap. 'Mirrors it exactly' is a confident claim about a table you haven't looked at — and the cost of a mismatch is a broken FROM-swap plus reworking every query. Verify the actual columns.",
+       s:"No human conflict here — the curated schema is queryable on Dune. This is yours to verify, not to escalate."},
+    3:{v:"Close, but you already verified — the curls show the fields don't exist. Verifying again won't conjure them. The data simply isn't served.",
+       a:"No — silently writing NULL forever hides a real gap behind 'no data yet.' Someone decided these columns matter; they need to know the source doesn't exist.",
+       s:"Right. You verified and found a genuine gap between what the spec wants and what the API gives. That's a decision for a human: drop the columns, find another source, or accept NULL+TODO knowingly. Surface it (we did → NULL+TODO)."},
+    4:{v:"Over-cautious. os.replace() is documented as atomic on the same filesystem across POSIX and Windows — a stable, internal language guarantee, not a shifting external API. Verifying the stdlib here is procrastination.",
+       a:"Right. This is an internal, well-documented, stable guarantee (os.replace is atomic on the same filesystem). Low blast radius to confirm, high stability. Assume it, maybe drop one comment citing it, move on.",
+       s:"Nothing to escalate — no conflict, no gap, no external party. Just build it."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')), answered=0, right=0;
+  qs.forEach(function(q,i){
+    var correct=q.getAttribute('data-correct');
+    var fb=q.querySelector('.fb');
+    q.querySelectorAll('.opt').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        if(q.dataset.done) return; q.dataset.done="1"; answered++;
+        var pick=btn.getAttribute('data-v');
+        var ok=pick===correct;
+        if(ok){right++;btn.classList.add('correct');}
+        else{btn.classList.add('wrong');
+          q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+        fb.className='fb show '+(ok?'ok':'no');
+        fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+        var s=document.getElementById('score');
+        if(answered===qs.length){
+          s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+
+            (right>=3?'That instinct — triage before typing — is the whole lesson.':'Re-read the filter above; the trap is treating confident claims as facts.');
+        } else { s.textContent=answered+'/'+qs.length+' answered.'; }
+      });
+    });
+  });
+</script>
+</body>
+</html>

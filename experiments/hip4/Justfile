@@ -1,0 +1,44 @@
+# HIP-4 -> Dune experiment (Python island). Run from repo root as `just hip4 <verb>`
+# (root passthrough) or here as `just <verb>`.
+
+# default: list recipes
+default:
+    @just --list
+
+# install/sync deps into .venv
+install:
+    uv sync
+
+# run the test suite
+test:
+    uv run pytest
+
+# lint
+lint:
+    uv run ruff check .
+
+# auto-fix lint + format
+fmt:
+    uv run ruff check --fix .
+    uv run ruff format .
+
+# lint without fixing (CI gate)
+lint-check:
+    uv run ruff check .
+    uv run ruff format --check .
+
+# Stage 0: create the five Dune tables (idempotent)
+create-tables:
+    uv run python create_tables.py
+
+# capture fresh raw API samples into samples/ (verify-don't-assume)
+samples:
+    uv run python -m hip4.capture_samples
+
+# Stage 1: run the poller loop
+poll:
+    uv run python -m hip4.poller
+
+# Stage 1: run a single poll cycle and exit
+poll-once:
+    uv run python -m hip4.poller --once
