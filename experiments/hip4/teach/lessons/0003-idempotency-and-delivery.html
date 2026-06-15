@@ -108,7 +108,7 @@
   <div class="card"><strong>Here's the constraint that forces the decision</strong> (verified live in Stage 0):
   Dune's table API has <em>no UNIQUE, no UPSERT, and no row-level delete</em> — only
   <code>insert</code> (append) and <code>clear</code> (wipe the whole table). <strong>The sink cannot enforce
-  our key.</strong> So dedupe must live in the middle. The only question left is <em>how</em>.</p>
+  our key.</strong> So dedupe must live in the middle. The only question left is <em>how</em>.</div>
 
   <h2>The decision (you make this)</h2>
   <p>The original spec said "delete-by-date partition, then insert." That assumed a

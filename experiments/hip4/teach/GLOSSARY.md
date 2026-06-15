@@ -8,13 +8,13 @@ vocabulary we are training, and the domain terms of the build itself.
 **Spec-as-hypothesis**:
 Treating a written spec's factual claims as testable guesses, not ground truth.
 The senior reflex: identify which claims, if wrong, are expensive to discover
-late, and verify those *before* building on them.
+late, and verify those _before_ building on them.
 _Avoid_: "the spec says so", trusting the doc
 
 **External contract**:
 The real, observed behaviour of a system you depend on but do not control (an
 API's actual response shape, a DB's actual guarantees). The contract is what it
-*does*, not what its docs *say*.
+_does_, not what its docs _say_.
 _Avoid_: "the API should return…", the documented shape
 
 **Verify-don't-assume**:
@@ -30,7 +30,7 @@ _Avoid_: impact, how bad is it
 
 **Exit criteria**:
 A specific, observable condition that proves a stage actually works — designed
-*before* building, and checkable by a test or query.
+_before_ building, and checkable by a test or query.
 _Avoid_: "done", "looks good"
 
 **Risk-first sequencing**:
@@ -64,8 +64,8 @@ _Avoid_: prediction market (that's the category, not the instrument)
 
 **#N coin**:
 The on-chain symbol for one side of an outcome, where `N = 10·outcome_index +
-side_index`. Even side_index = first side (YES), odd = second (NO).
-_Avoid_: ticker, asset id (ambiguous)
+side_index`. Even side*index = first side (YES), odd = second (NO).
+\_Avoid*: ticker, asset id (ambiguous)
 
 **Implied probability**:
 The YES mid price, which trades in [0,1]; YES mid + NO mid ≈ 1.0.

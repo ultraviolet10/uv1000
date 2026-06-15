@@ -7,16 +7,17 @@ Q3 (redefining a live column's meaning in place = the most dangerous change —
 answered cheap).
 
 **Diagnosis (drives future sessions):**
-- Q1 miss = mild over-caution: treats schema *additions* as inherently risky. The
-  nuance that a *nullable* add is backward/forward-compatible (old rows NULL, old
+
+- Q1 miss = mild over-caution: treats schema _additions_ as inherently risky. The
+  nuance that a _nullable_ add is backward/forward-compatible (old rows NULL, old
   queries unaffected) is not yet automatic.
 - Q3 miss = the important gap: the learner does not yet feel the danger of
-  *silent* semantic drift (a change that throws no error but corrupts the time
+  _silent_ semantic drift (a change that throws no error but corrupts the time
   series). This is a recurring senior blind spot worth reinforcing whenever a
   column's meaning is at stake.
 
 **Implication:** when L0003 (idempotency) and later lessons touch column
 semantics, explicitly call out "does this change MEANING silently?" as a check.
 Reinforce nullable-add-is-free in passing. Solidifying: the learner reliably spots
-*structural* expense (grain) but not *semantic* expense (meaning) — that's the next
+_structural_ expense (grain) but not _semantic_ expense (meaning) — that's the next
 edge to push.

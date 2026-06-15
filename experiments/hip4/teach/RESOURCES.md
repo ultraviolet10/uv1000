@@ -10,10 +10,10 @@
   caveat: it claims an expiry field that the live API does not return.
 - [Martin Fowler — Consumer-Driven Contracts / Integration Contract Tests](https://martinfowler.com/articles/practical-test-pyramid.html)
   The discipline behind "verify, don't assume" on an external boundary you don't
-  own. Use for: why you test the *real* response, not your belief about it.
+  own. Use for: why you test the _real_ response, not your belief about it.
 - [Hyrum's Law](https://www.hyrumslaw.com/)
   "With enough users, every observable behaviour of your system will be depended
-  on." The flip side: the API's *real* behaviour is your contract, not its docs.
+  on." The flip side: the API's _real_ behaviour is your contract, not its docs.
 - [Designing Data-Intensive Applications — Kleppmann (ch. on encoding/evolution, ch. on reliability)](https://dataintensive.net/)
   Foundational for the systems-design lessons. Use for: idempotency, at-least-once
   delivery, schema evolution, forward/backward compatibility (L0002, L0003).
@@ -22,13 +22,15 @@
   handling.
 
 ## Wisdom (Communities)
+
 - [Dune Discord / community](https://dune.com/) — for Dune Tables API quirks
   (e.g. the clear-only constraint) and forking existing Polymarket queries (Stage 3).
 - [Hyperliquid community / docs Discord] — for HIP-4 API edge cases and the
   open_interest gap on outcome coins.
 
 ## Gaps
-- No authoritative doc pins down where `#N` outcome-coin *volume* and
-  *open_interest* come from. We resolved volume empirically (candleSnapshot);
+
+- No authoritative doc pins down where `#N` outcome-coin _volume_ and
+  _open_interest_ come from. We resolved volume empirically (candleSnapshot);
   open_interest still has **no known source**. Track this; revisit if a node /
   indexed provider exposes it.

@@ -2,12 +2,12 @@
 
 L0001 introduced reading a spec critically (verify-don't-assume + surface-conflicts).
 On the practice quiz the learner scored 1/4 — correct only on Claim 1 (the case
-that *looked* like it needed verifying). Self-reported: "the mental model is
+that _looked_ like it needed verifying). Self-reported: "the mental model is
 beginning to stick."
 
 **What this tells future sessions:** the learner can spot an obvious
 external+load-bearing claim, but the harder discriminations are not yet reflexive:
-(a) verify-vs-assume for a *confident* claim about an unseen system (missed Claim 2,
+(a) verify-vs-assume for a _confident_ claim about an unseen system (missed Claim 2,
 the curated-table mirror — the core trap), and (b) verify-vs-surface once a gap is
 already proven (missed Claim 3, escalate-not-re-verify). The "expensive to discover
 late" and "conflict ≠ question" dimensions of the filter need active reinforcement.

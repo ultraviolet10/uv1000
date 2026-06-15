@@ -1,0 +1,4 @@
+# oxfmt reads this. The hip4 experiment is a Python island (uv + ruff): it formats
+# its own .py via ruff, and its teach/ HTML + .md are hand-authored. Keep the JS
+# formatter out of it. Future TS experiments are NOT excluded and will be formatted.
+experiments/hip4/

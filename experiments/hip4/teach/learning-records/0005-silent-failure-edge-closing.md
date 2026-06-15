@@ -6,8 +6,8 @@ not the re-derivable Dune table), atomic writes (tmp+os.replace so a crash never
 leaves a half-file), degrade-not-crash (skip cycle on repeated 429), and the
 subtle same-filesystem caveat for atomic rename.
 
-**Why this matters:** the learner's tracked weak spot since LR-0002 was *silent /
-semantic* failure — corruption that throws no error (L0002 Q3: redefining a
+**Why this matters:** the learner's tracked weak spot since LR-0002 was _silent /
+semantic_ failure — corruption that throws no error (L0002 Q3: redefining a
 column's meaning). L0005 deliberately re-hit that family (a half-written state file
 = silent corruption) and the learner got all of it, including the non-obvious
 cross-filesystem trap. Evidence the instinct has formed, not just been exposed.

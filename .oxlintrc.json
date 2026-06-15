@@ -12,5 +12,12 @@
     "max-params": ["error", { "max": 5 }],
     "complexity": ["error", { "max": 20 }]
   },
-  "ignorePatterns": ["node_modules/", "dist/", "data/", "**/migrations/", "*.d.ts"]
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    "data/",
+    "**/migrations/",
+    "*.d.ts",
+    "experiments/hip4/"
+  ]
 }

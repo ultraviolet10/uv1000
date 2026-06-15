@@ -2,8 +2,9 @@
 
 Ingests Hyperliquid HIP-4 outcome-market data into custom Dune tables, powering a
 public dashboard. First experiment in this monorepo. **Python island** (uv + ruff
-+ pytest), deliberately outside the repo's pnpm/oxlint toolchain (see the build
-plan). Spec of record: the HIP-4 build-agent doc + `hip4_e2e_flow_v2.md`.
+
+- pytest), deliberately outside the repo's pnpm/oxlint toolchain (see the build
+  plan). Spec of record: the HIP-4 build-agent doc + `hip4_e2e_flow_v2.md`.
 
 ## Setup
 
@@ -15,14 +16,14 @@ just install                  # uv sync
 
 ## Commands (from repo root: `just hip4 <verb>`, or here: `just <verb>`)
 
-| verb | does |
-|---|---|
-| `install` | `uv sync` deps into `.venv` |
-| `test` | `uv run pytest` |
-| `lint` / `fmt` | ruff check / fix+format |
-| `samples` | capture fresh raw API responses into `samples/` |
-| `create-tables` | Stage 0: create the five Dune tables (idempotent) |
-| `poll` / `poll-once` | Stage 1: run the poller loop / one cycle |
+| verb                 | does                                              |
+| -------------------- | ------------------------------------------------- |
+| `install`            | `uv sync` deps into `.venv`                       |
+| `test`               | `uv run pytest`                                   |
+| `lint` / `fmt`       | ruff check / fix+format                           |
+| `samples`            | capture fresh raw API responses into `samples/`   |
+| `create-tables`      | Stage 0: create the five Dune tables (idempotent) |
+| `poll` / `poll-once` | Stage 1: run the poller loop / one cycle          |
 
 ## Layout
 
@@ -55,4 +56,7 @@ teach/               /teach learning workspace (lessons, mission, glossary)
   `outcomeMeta` description is **prose, not pipe-delimited**; `#N` coins are
   **absent** from `metaAndAssetCtxs`/`spotMetaAndAssetCtxs`; volume comes from
   **`candleSnapshot`** (`v`,`n`); `open_interest` has no known source (NULL).
+
+```
+
 ```

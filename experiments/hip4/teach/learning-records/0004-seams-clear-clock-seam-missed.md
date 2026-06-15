@@ -5,7 +5,7 @@ schema/columns), Q3 (a pure data-in/data-out function is a feature), Q4 (separat
 modules by reason-to-change). Missed Q1 — chose to call datetime.now() inside
 run_cycle rather than inject a `now` callable.
 
-**Diagnosis:** the learner reliably spots the *obvious* seams (network clients,
+**Diagnosis:** the learner reliably spots the _obvious_ seams (network clients,
 duplicated knowledge, module boundaries) but did not register the CLOCK as a
 dependency worth injecting. Time/randomness/env are the easy-to-miss seams: they
 don't look like I/O, yet they make code non-deterministic and untestable just as
