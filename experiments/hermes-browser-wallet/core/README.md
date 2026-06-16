@@ -76,22 +76,28 @@ pnpm dev         # your dApp, e.g. http://localhost:3000
 Configure Hermes with `WALLET_DEFAULT_CHAIN: foundry` (and `BROWSER_HEADLESS:
 "false"` to watch). Then prompt the agent:
 
-> "Open my dApp at http://localhost:3000, enable the wallet on the foundry chain,
-> import test key `0xac09…ff80`, connect the wallet, and sign the login message.
-> Approve the wallet prompts."
+> "Enable the wallet on the foundry chain and import test key `0xac09…ff80`, then
+> open my dApp at http://localhost:3000, connect the wallet, and sign the login
+> message. Approve the wallet prompts."
 
 Hermes maps that to tool calls:
 
 ```text
-browser_navigate {url:"http://localhost:3000"}
-browser_snapshot {}                          # locate the "Connect Wallet" button ref
-wallet_enable    {chain:"foundry"}           # inject "Hermes Wallet" (EIP-6963)
+wallet_enable    {chain:"foundry"}           # inject "Hermes Wallet" BEFORE the page loads (EIP-6963)
 wallet_import    {privateKey:"0xac09…ff80"}  # an anvil dev key — memory only
+browser_navigate {url:"http://localhost:3000"}  # provider announces on load
+browser_snapshot {}                          # locate the "Connect Wallet" button ref
 browser_click    {ref:"e12"}                 # click Connect → dApp shows "Hermes Wallet"
 wallet_pending   {}                          # → requestId for eth_requestAccounts
 wallet_approve   {requestId:"…"}             # connection resolves; dApp gets the address
 # sign / send the same way: click → wallet_pending → wallet_approve
 ```
+
+> **Order matters:** call `wallet_enable` **before** `browser_navigate`. The provider
+> is injected with Playwright's `addInitScript`, which only runs on the _next_ page
+> load — a page already open won't see "Hermes Wallet"
+> (`connectError: no provider discovered`). If you enabled late, just
+> `browser_navigate` again to reload.
 
 **The only requirement on your dApp:** it must support **EIP-6963** discovery —
 which wagmi, RainbowKit, Web3Modal/Reown, and ConnectKit all do by default, so
@@ -113,12 +119,13 @@ staging, or a deployed URL) and it drives the same tools — no dApp code change
    `WALLET_DEFAULT_CHAIN=foundry`. A testnet → `WALLET_DEFAULT_CHAIN=sepolia` +
    `WALLET_RPC_URL=<your node>` and import a funded test key.
 2. **The agent's tool sequence** (it finds elements by ref from a snapshot, so this
-   works regardless of your markup):
+   works regardless of your markup). Enable **before** navigating — the provider
+   injects on the next page load:
    ```text
+   wallet_enable    {chain:"…"}        # injects "Hermes Wallet" (EIP-6963) before load
+   wallet_import    {privateKey:"0x…"} # in memory only
    browser_navigate {url:"<your dApp>"}
    browser_snapshot {}                 # agent locates the Connect button ref
-   wallet_enable    {chain:"…"}        # injects "Hermes Wallet" (EIP-6963)
-   wallet_import    {privateKey:"0x…"} # in memory only
    browser_click    {ref:"…"}          # Connect → pick "Hermes Wallet"
    wallet_pending   {}  →  wallet_approve {requestId:"…"}   # connection
    # then sign / send: browser_click → wallet_pending → wallet_approve
@@ -140,11 +147,12 @@ is a readable, narrated version of the tool sequence to adapt.
 ### A real third-party dApp: Uniswap on Sepolia
 
 The same tools drive a live site, with caveats. `app.uniswap.org` supports Sepolia
-and discovers "Hermes Wallet" via EIP-6963, so: `WALLET_DEFAULT_CHAIN=sepolia`,
-`WALLET_RPC_URL=<your node>`, a disposable funded Sepolia key, then
-`browser_navigate https://app.uniswap.org/swap?chain=sepolia` → snapshot → Connect
-→ approve → (sign if it prompts SIWE) → send a small amount via Uniswap's **Send**
-tab → `wallet_approve` the `eth_sendTransaction`. Caveats:
+and discovers "Hermes Wallet" via EIP-6963. Set `WALLET_DEFAULT_CHAIN=sepolia`,
+`WALLET_RPC_URL=<your node>`, and use a disposable funded Sepolia key. Then:
+`wallet_enable` and `wallet_import` first, then
+`browser_navigate https://app.uniswap.org/swap?chain=sepolia`, snapshot, Connect,
+approve, (sign if it prompts SIWE), and send a small amount via Uniswap's **Send**
+tab — `wallet_approve` the `eth_sendTransaction`. Caveats:
 
 - **Run headed** (`BROWSER_HEADLESS=false`): Cloudflare blocks _headless_ automation
   on production sites. Headed on a normal machine is fine; this is not CI-able.
