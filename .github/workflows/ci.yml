@@ -29,3 +29,45 @@ jobs:
 
       # CI runs the same recipe humans run locally.
       - run: just check
+
+  # Browser + wallet end-to-end for the hermes-browser-wallet experiment. Kept
+  # separate from `check` because it needs Playwright browsers + a Foundry/anvil
+  # node, which the fast gate deliberately avoids.
+  hermes-browser-wallet-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: extractions/setup-just@v3
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter '@exp-hermes-browser-wallet/*' exec playwright install --with-deps ${{ matrix.browser }}
+      # Verify the distributable builds, then run the browser + wallet matrix
+      # (test:e2e itself rebuilds; the explicit build surfaces build breaks early).
+      - run: just exp-build hermes-browser-wallet
+      - run: TEST_BROWSER=${{ matrix.browser }} just exp hermes-browser-wallet test:e2e
+
+  # WebKit parity is best-effort and must not block the build.
+  hermes-browser-wallet-e2e-webkit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: extractions/setup-just@v3
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter '@exp-hermes-browser-wallet/*' exec playwright install --with-deps webkit
+      - run: TEST_BROWSER=webkit just exp hermes-browser-wallet test:e2e

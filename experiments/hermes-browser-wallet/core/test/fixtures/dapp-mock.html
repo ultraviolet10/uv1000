@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EIP-6963 Mock dApp</title>
+  </head>
+  <body>
+    <h1>EIP-6963 Mock dApp</h1>
+    <button id="connect">Connect</button>
+    <button id="sign">Sign</button>
+    <button id="send">Send</button>
+    <pre id="out"></pre>
+
+    <script type="module">
+      // Same dApp as dapp.html but discovers the mock wallet (com.example.mock-wallet).
+      let provider = null;
+      const out = document.getElementById("out");
+
+      function setData(key, value) {
+        out.dataset[key] = value;
+        out.textContent = JSON.stringify({ ...out.dataset });
+      }
+
+      window.addEventListener("eip6963:announceProvider", (event) => {
+        const detail = event.detail;
+        if (detail?.info?.rdns === "com.example.mock-wallet") {
+          provider = detail.provider;
+          setData("provider", "ready");
+        }
+      });
+
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+      function requireProvider() {
+        if (!provider) throw new Error("no provider discovered");
+        return provider;
+      }
+
+      document.getElementById("connect").addEventListener("click", async () => {
+        try {
+          const accounts = await requireProvider().request({ method: "eth_requestAccounts" });
+          setData("account", accounts[0] ?? "");
+        } catch (error) {
+          setData("connectError", String(error?.message ?? error));
+        }
+      });
+
+      document.getElementById("sign").addEventListener("click", async () => {
+        try {
+          const account = out.dataset.account;
+          const message =
+            "0x" +
+            [...new TextEncoder().encode("hello hermes")]
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          const sig = await requireProvider().request({
+            method: "personal_sign",
+            params: [message, account],
+          });
+          setData("sig", sig);
+        } catch (error) {
+          setData("signError", String(error?.message ?? error));
+        }
+      });
+
+      document.getElementById("send").addEventListener("click", async () => {
+        try {
+          const account = out.dataset.account;
+          const hash = await requireProvider().request({
+            method: "eth_sendTransaction",
+            params: [
+              {
+                from: account,
+                to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+                value: "0x2386f26fc10000",
+              },
+            ],
+          });
+          setData("hash", hash);
+        } catch (error) {
+          setData("sendError", String(error?.message ?? error));
+        }
+      });
+    </script>
+  </body>
+</html>

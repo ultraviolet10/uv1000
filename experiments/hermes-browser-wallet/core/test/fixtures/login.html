@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Login</title>
+  </head>
+  <body>
+    <h1>Login</h1>
+    <input id="email" placeholder="Email" />
+    <button
+      id="submit"
+      onclick="
+        console.error('clicked submit');
+        fetch('/api/data').then(() => (location.href = '/next'));
+      "
+    >
+      Submit
+    </button>
+    <a href="/next" target="_blank" aria-label="Open next tab">Open next tab</a>
+  </body>
+</html>

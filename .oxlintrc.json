@@ -18,6 +18,7 @@
     "data/",
     "**/migrations/",
     "*.d.ts",
-    "experiments/hip4/"
+    "experiments/hip4/",
+    "experiments/hermes-browser-wallet/core/vendor/"
   ]
 }

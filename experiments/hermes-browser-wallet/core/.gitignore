@@ -1,0 +1,4 @@
+.hermes/
+.pi/
+test-results/
+*.log

@@ -1,0 +1,51 @@
+{
+  "name": "@exp-hermes-browser-wallet/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server giving Hermes a persistent Playwright browser and an injected EVM wallet (Chromium + Firefox).",
+  "license": "Apache-2.0",
+  "bin": {
+    "hermes-browser-wallet": "./src/server.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/server.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "hermes-browser-wallet": "./dist/server.mjs"
+    },
+    "exports": {
+      ".": "./dist/server.mjs"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsdown",
+    "prepublishOnly": "pnpm run build",
+    "test": "tsx --test test/utils.test.ts test/config.test.ts test/wallet-core.test.ts test/schema.test.ts test/mcp.test.ts test/mcp-stdio.test.ts",
+    "test:e2e": "pnpm run build && tsx --test test/browser-session.test.ts test/wallet.test.ts test/wallet-mock.test.ts test/hermes-e2e.test.ts",
+    "start": "node --import=tsx src/server.ts",
+    "dev": "tsx src/server.ts",
+    "demo": "tsx scripts/hermes-dapp-demo.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
+    "@sinclair/typebox": "catalog:",
+    "ajv": "catalog:",
+    "playwright": "catalog:",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}
