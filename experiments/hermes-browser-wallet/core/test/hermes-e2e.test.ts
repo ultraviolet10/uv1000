@@ -4,6 +4,9 @@
 // `wallet_enable{chain:"foundry"}` (foundry's default RPC is 127.0.0.1:8545).
 //
 // Requires the built server (run `pnpm build` first; the `test:e2e` script does this).
+// The E2E test is one intentionally long, sequential flow (connect → sign → typed
+// sign → send), so the per-function line cap doesn't apply meaningfully here.
+/* eslint-disable max-lines-per-function */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -12,6 +15,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { verifyTypedData } from "viem";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -260,6 +264,39 @@ test("Hermes drives connect / personal_sign / eth_sendTransaction through MCP st
     (o) => typeof o.sig === "string",
   );
   assert.match(signed.sig ?? "", /^0x[0-9a-fA-F]+$/, "dApp received a 0x signature");
+
+  // ---- eth_signTypedData_v4 (EIP-712: SIWE, Permit2, Seaport, ...) ----
+  await callTool(client, "browser_click", { selector: "#signTyped" });
+  const typedReq = await pollUntil(
+    () => pendingOf(client!, "eth_signTypedData_v4"),
+    (r) => !!r,
+  );
+  assert.ok(typedReq, "eth_signTypedData_v4 pending surfaced");
+  const typedApproved = await callTool(client, "wallet_approve", { requestId: typedReq!.id });
+  assert.equal(typedApproved.isError, false, typedApproved.text);
+  const typed = await pollUntil(
+    () => readOut(client!),
+    (o) => typeof o.typedSig === "string",
+  );
+  assert.match(typed.typedSig ?? "", /^0x[0-9a-fA-F]+$/, "dApp received a 0x typed-data signature");
+
+  // Verify the signature against the EXACT payload the page signed, recovering the anvil account.
+  const payload = JSON.parse(typed.typedPayload!) as {
+    domain: Record<string, unknown>;
+    types: Record<string, Array<{ name: string; type: string }>>;
+    primaryType: string;
+    message: Record<string, unknown>;
+  };
+  const { EIP712Domain: _domain, ...types } = payload.types;
+  const valid = await verifyTypedData({
+    address: ANVIL_ACCOUNT as `0x${string}`,
+    domain: payload.domain,
+    types,
+    primaryType: payload.primaryType,
+    message: payload.message,
+    signature: typed.typedSig as `0x${string}`,
+  });
+  assert.equal(valid, true, "typed-data signature recovers the anvil account");
 
   // ---- eth_sendTransaction ----
   await callTool(client, "browser_click", { selector: "#send" });

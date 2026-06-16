@@ -1,3 +1,6 @@
+// The E2E test is one intentionally long, sequential flow (connect → sign → typed
+// sign → send), so the per-function line cap doesn't apply meaningfully here.
+/* eslint-disable max-lines-per-function */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -6,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { http } from "viem";
+import { http, verifyTypedData } from "viem";
 import { foundry } from "viem/chains";
 import { BrowserSession } from "../src/browser-session.js";
 import { WalletCore } from "../src/wallet-core.js";
@@ -267,6 +270,40 @@ test("wallet E2E: connect, personal_sign, eth_sendTransaction with approvals", a
     (o) => typeof o.sig === "string",
   );
   assert.match(signed.sig ?? "", /^0x[0-9a-fA-F]+$/, "page received a 0x signature");
+
+  // ---- eth_signTypedData_v4 (EIP-712) ----
+  await session.click({ selector: "#signTyped" });
+  const typedPending = await pollUntil(
+    () => wallet.listPending(),
+    (p) => p.some((r) => r.method === "eth_signTypedData_v4"),
+  );
+  const typedReq = typedPending.find((r) => r.method === "eth_signTypedData_v4");
+  assert.ok(typedReq, "eth_signTypedData_v4 pending approval appeared");
+  const typedRes = await wallet.approve(typedReq!.id);
+  assert.equal(typedRes.success, true, typedRes.error);
+
+  const typed = await pollUntil(
+    () => readOut(session!),
+    (o) => typeof o.typedSig === "string",
+  );
+  assert.match(typed.typedSig ?? "", /^0x[0-9a-fA-F]+$/, "page received a 0x typed-data signature");
+
+  const payload = JSON.parse(typed.typedPayload!) as {
+    domain: Record<string, unknown>;
+    types: Record<string, Array<{ name: string; type: string }>>;
+    primaryType: string;
+    message: Record<string, unknown>;
+  };
+  const { EIP712Domain: _domain, ...typedTypes } = payload.types;
+  const typedValid = await verifyTypedData({
+    address: ANVIL_ACCOUNT as `0x${string}`,
+    domain: payload.domain,
+    types: typedTypes,
+    primaryType: payload.primaryType,
+    message: payload.message,
+    signature: typed.typedSig as `0x${string}`,
+  });
+  assert.equal(typedValid, true, "typed-data signature recovers the anvil account");
 
   // ---- eth_sendTransaction ----
   await session.click({ selector: "#send" });

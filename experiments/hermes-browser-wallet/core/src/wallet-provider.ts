@@ -387,6 +387,21 @@ export async function approveRequest(
       });
       request.resolve(signature);
       return { success: true, result: signature };
+    } else if (request.method === "eth_signTypedData_v4" && session.account) {
+      // EIP-712 typed-data signing (SIWE, Permit2, Seaport, Safe, DAO votes, ...).
+      // params[1] is the typed data as a JSON string (or already-parsed object).
+      const raw = request.params[1];
+      const typed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      // viem derives the EIP712Domain type from `domain`; passing it in `types` errors.
+      const { EIP712Domain: _domain, ...types } = typed.types;
+      const signature = await session.account.signTypedData({
+        domain: typed.domain,
+        types,
+        primaryType: typed.primaryType,
+        message: typed.message,
+      });
+      request.resolve(signature);
+      return { success: true, result: signature };
     } else {
       // Method not in the special-cased set above. resolve is now widened to
       // (v: unknown) => void at the PendingRequest definition, so no cast needed.

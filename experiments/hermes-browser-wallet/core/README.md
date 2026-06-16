@@ -102,8 +102,57 @@ that only reads the legacy `window.ethereum` is the one case needing a tweak.)
 `eth_sendTransaction` returns a tx hash that anvil mines.
 
 > A reproducible version of this exact flow runs in CI against the bundled
-> `test/fixtures/dapp.html` — see [Verification](#verification). A walkthrough
-> against a real public-testnet dApp (e.g. on Sepolia) is a planned follow-up.
+> `test/fixtures/dapp.html` — see [Verification](#verification).
+
+## Testing your own dApp with a Hermes agent
+
+The flow above generalizes to any dApp. Point the agent at your app (localhost,
+staging, or a deployed URL) and it drives the same tools — no dApp code changes.
+
+1. **Run your dApp and pick a chain.** Local dev against anvil →
+   `WALLET_DEFAULT_CHAIN=foundry`. A testnet → `WALLET_DEFAULT_CHAIN=sepolia` +
+   `WALLET_RPC_URL=<your node>` and import a funded test key.
+2. **The agent's tool sequence** (it finds elements by ref from a snapshot, so this
+   works regardless of your markup):
+   ```text
+   browser_navigate {url:"<your dApp>"}
+   browser_snapshot {}                 # agent locates the Connect button ref
+   wallet_enable    {chain:"…"}        # injects "Hermes Wallet" (EIP-6963)
+   wallet_import    {privateKey:"0x…"} # in memory only
+   browser_click    {ref:"…"}          # Connect → pick "Hermes Wallet"
+   wallet_pending   {}  →  wallet_approve {requestId:"…"}   # connection
+   # then sign / send: browser_click → wallet_pending → wallet_approve
+   ```
+3. **Your dApp just needs EIP-6963** (wagmi / RainbowKit / Web3Modal-Reown /
+   ConnectKit do this by default) — "Hermes Wallet" then appears automatically.
+
+**Signatures that work:** `personal_sign` **and `eth_signTypedData_v4` (EIP-712)**,
+so **SIWE** sign-in, **Permit2** swap permits, **Seaport / NFT** orders, **Safe**,
+and DAO votes all complete — not just plain message signing. Transactions go
+through `wallet_approve` on `eth_sendTransaction`.
+
+**Automation / CI:** against your own dApp (no bot-wall) this whole flow is
+**headless and CI-able** — `test/hermes-e2e.test.ts` is the proven template
+(it drives connect → `personal_sign` → `eth_signTypedData_v4` → `eth_sendTransaction`
+entirely through MCP tool calls against anvil), and `scripts/hermes-dapp-demo.ts`
+is a readable, narrated version of the tool sequence to adapt.
+
+### A real third-party dApp: Uniswap on Sepolia
+
+The same tools drive a live site, with caveats. `app.uniswap.org` supports Sepolia
+and discovers "Hermes Wallet" via EIP-6963, so: `WALLET_DEFAULT_CHAIN=sepolia`,
+`WALLET_RPC_URL=<your node>`, a disposable funded Sepolia key, then
+`browser_navigate https://app.uniswap.org/swap?chain=sepolia` → snapshot → Connect
+→ approve → (sign if it prompts SIWE) → send a small amount via Uniswap's **Send**
+tab → `wallet_approve` the `eth_sendTransaction`. Caveats:
+
+- **Run headed** (`BROWSER_HEADLESS=false`): Cloudflare blocks _headless_ automation
+  on production sites. Headed on a normal machine is fine; this is not CI-able.
+- **Re-`browser_snapshot`** before each click — the connect modal's refs are not
+  stable across renders.
+- A **send spends real SepoliaETH** (gas + value) — use a throwaway key.
+- A full token **swap** additionally needs an input token, an ERC-20 approve, and a
+  **Permit2 `eth_signTypedData_v4`** signature (now supported) — beyond this note.
 
 ## Networks: anvil, testnets, mainnet
 
@@ -233,10 +282,11 @@ TEST_BROWSER=chromium pnpm --filter '@exp-hermes-browser-wallet/*' run test:e2e
 
 - `test/mcp-stdio.test.ts` — spawns the server over real stdio with the MCP SDK
   client (the exact Hermes contract) and exercises `tools/list` + `tools/call`.
-- `test/hermes-e2e.test.ts` — drives connect / `personal_sign` / `eth_sendTransaction`
-  **only through MCP tool calls** (`wallet_enable{chain:foundry}` → `wallet_import`
-  → `browser_*` → `wallet_pending`/`wallet_approve`) against a spawned anvil, per
-  engine. This is the Hermes path, proven end to end.
+- `test/hermes-e2e.test.ts` — drives connect / `personal_sign` / `eth_signTypedData_v4`
+  / `eth_sendTransaction` **only through MCP tool calls** (`wallet_enable{chain:foundry}`
+  → `wallet_import` → `browser_*` → `wallet_pending`/`wallet_approve`) against a spawned
+  anvil, per engine. The typed-data step is verified with viem `verifyTypedData`. This is
+  the Hermes path, proven end to end.
 - `pnpm --filter '@exp-hermes-browser-wallet/*' run demo` — a narrated, **headful**
   run of the same flow you can watch (connect → approve → send on anvil).
 
@@ -250,3 +300,5 @@ TEST_BROWSER=chromium pnpm --filter '@exp-hermes-browser-wallet/*' run test:e2e
   `granted`.
 - Real-dApp EIP-6963 discovery is standard but validated here against the bundled
   fixture; confirm against your specific dApp.
+- The real wallet signs `eth_signTypedData_v4`; the test-only auto-approve mock
+  (`vendor/wallet-mock`) does not — it is a connect/`personal_sign`/send fast-path.

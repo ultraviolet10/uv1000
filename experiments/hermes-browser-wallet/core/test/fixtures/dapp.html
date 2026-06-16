@@ -8,6 +8,7 @@
     <h1>EIP-6963 Test dApp</h1>
     <button id="connect">Connect</button>
     <button id="sign">Sign</button>
+    <button id="signTyped">Sign Typed</button>
     <button id="send">Send</button>
     <pre id="out"></pre>
 
@@ -63,6 +64,53 @@
           setData("sig", sig);
         } catch (error) {
           setData("signError", String(error?.message ?? error));
+        }
+      });
+
+      document.getElementById("signTyped").addEventListener("click", async () => {
+        try {
+          const account = out.dataset.account;
+          // A canonical EIP-712 payload (Permit2-shaped). Published verbatim so the
+          // test can verify the signature against the exact data that was signed.
+          const typedData = {
+            domain: {
+              name: "Hermes E2E",
+              version: "1",
+              chainId: 31337,
+              verifyingContract: "0x0000000000000000000000000000000000000000",
+            },
+            types: {
+              EIP712Domain: [
+                { name: "name", type: "string" },
+                { name: "version", type: "string" },
+                { name: "chainId", type: "uint256" },
+                { name: "verifyingContract", type: "address" },
+              ],
+              Permit: [
+                { name: "owner", type: "address" },
+                { name: "spender", type: "address" },
+                { name: "value", type: "uint256" },
+                { name: "nonce", type: "uint256" },
+                { name: "deadline", type: "uint256" },
+              ],
+            },
+            primaryType: "Permit",
+            message: {
+              owner: account,
+              spender: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+              value: 1000,
+              nonce: 0,
+              deadline: 1999999999,
+            },
+          };
+          setData("typedPayload", JSON.stringify(typedData));
+          const sig = await requireProvider().request({
+            method: "eth_signTypedData_v4",
+            params: [account, JSON.stringify(typedData)],
+          });
+          setData("typedSig", sig);
+        } catch (error) {
+          setData("typedError", String(error?.message ?? error));
         }
       });
 

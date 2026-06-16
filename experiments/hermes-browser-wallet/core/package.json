@@ -29,7 +29,7 @@
     "build": "tsdown",
     "prepublishOnly": "pnpm run build",
     "test": "tsx --test test/utils.test.ts test/config.test.ts test/wallet-core.test.ts test/schema.test.ts test/mcp.test.ts test/mcp-stdio.test.ts",
-    "test:e2e": "pnpm run build && tsx --test test/browser-session.test.ts test/wallet.test.ts test/wallet-mock.test.ts test/hermes-e2e.test.ts",
+    "test:e2e": "pnpm run build && tsx --test --test-concurrency=1 test/browser-session.test.ts test/wallet.test.ts test/wallet-mock.test.ts test/hermes-e2e.test.ts",
     "start": "node --import=tsx src/server.ts",
     "dev": "tsx src/server.ts",
     "demo": "tsx scripts/hermes-dapp-demo.ts"
