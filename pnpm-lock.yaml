@@ -49,8 +49,8 @@ catalogs:
       specifier: ^2.1.9
       version: 2.1.9
     nanoid:
-      specifier: ^5.1.11
-      version: 5.1.11
+      specifier: ^5.1.14
+      version: 5.1.14
     oxfmt:
       specifier: ^0.54.0
       version: 0.54.0
@@ -133,7 +133,7 @@ importers:
         version: 0.29.2
       nanoid:
         specifier: 'catalog:'
-        version: 5.1.11
+        version: 5.1.14
       zod:
         specifier: 'catalog:'
         version: 4.4.3
@@ -195,7 +195,7 @@ importers:
         version: 0.29.2
       nanoid:
         specifier: 'catalog:'
-        version: 5.1.11
+        version: 5.1.14
       zod:
         specifier: 'catalog:'
         version: 4.4.3
@@ -1543,8 +1543,8 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nanoid@5.1.11:
-    resolution: {integrity: sha512-v+KEsUv2ps74PaSKv0gHTxTCgMXOIfBEbaqa6w6ISIGC7ZsvHN4N9oJ8d4cmf0n5oTzQz2SLmThbQWhjd/8eKg==}
+  nanoid@5.1.14:
+    resolution: {integrity: sha512-5c8l8kVzqpnDPaicbEop/fV0Q1w16FmbWtVhMqugTozAwYdlIQojWH5a/M7UfziFmGdQRrUdV+EPzc9Xng3VAQ==}
     engines: {node: ^18 || >=20}
     hasBin: true
 
@@ -2939,7 +2939,7 @@ snapshots:
 
   nanoid@3.3.12: {}
 
-  nanoid@5.1.11: {}
+  nanoid@5.1.14: {}
 
   negotiator@1.0.0: {}
 
