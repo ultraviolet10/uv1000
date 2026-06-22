@@ -1,5 +1,10 @@
 import { formatUnits, parseUnits } from "viem";
 
+/**
+ * A nominal system treats each named type as distinct even when the data is identical.
+ * TypeScript has no nominal types built in, but you can simulate them with a brand:
+ * a phantom tag that exists only in the type system.
+ */
 declare const brand: unique symbol;
 
 type Brand<T, B> = T & { [brand]: B };
