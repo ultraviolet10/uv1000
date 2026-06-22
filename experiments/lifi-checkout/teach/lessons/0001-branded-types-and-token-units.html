@@ -379,9 +379,83 @@ formatUnits(420000000000n, 9) // =&gt; "420"              (bigint, exponent) -&g
             string) is rejected where a brand is expected;
           </li>
           <li>a parse → format round-trip test passes;</li>
-          <li><code>just exp test lifi-checkout</code> is green.</li>
+          <li><code>just exp lifi-checkout test</code> is green.</li>
         </ul>
       </div>
+
+      <h2>6. The test spec (IC-2)</h2>
+      <p>
+        Add <code>src/__tests__/types.test.ts</code>. Repo conventions: import
+        <code>{ describe, it, expect }</code> from <code>vitest</code>; import the constructors from
+        <code>../index.js</code> and the types via
+        <code>import type { ... } from "../index.js"</code>.
+      </p>
+
+      <div class="note">
+        Two halves, two enforcers. The <code>@ts-expect-error</code> half is checked by
+        <strong>tsc</strong> (vitest strips types through esbuild and ignores it). The round-trip
+        half is checked by <strong>vitest</strong>. So <code>just exp-check lifi-checkout</code>
+        (typecheck + test) is what proves the whole spec, not the test run alone.
+      </div>
+
+      <h3>Part A, brand enforcement (compile-time, enforced by tsc)</h3>
+      <pre><code>const needsChainId = (_c: ChainId) =&gt; {};
+
+// @ts-expect-error raw number must not satisfy the ChainId brand
+needsChainId(8453);
+
+needsChainId(toChainId("8453")); // no error: constructor output IS a ChainId</code></pre>
+      <ul>
+        <li>
+          Repeat the <code>@ts-expect-error</code> shape for a raw <code>bigint</code> vs
+          <code>Nonce</code>, and a plain <code>string</code> vs <code>Address</code>.
+        </li>
+        <li>
+          Always pair each negative line with the positive one (constructor output accepted with no
+          error). That proves the brand is reachable through the front door, not just blocked at the
+          back.
+        </li>
+        <li>
+          <code>@ts-expect-error</code> fails the build if the line does <em>not</em> error. So a
+          brand that is too loose surfaces as an "unused <code>@ts-expect-error</code> directive"
+          error.
+        </li>
+      </ul>
+
+      <h3>Part B, runtime behaviour (enforced by vitest)</h3>
+      <pre><code>describe("token units", () =&gt; {
+  it("round-trips human &lt;-&gt; smallest units", () =&gt; {
+    // parseTokenAmount("1.5", 6): assert .raw === 1500000n and .decimals === 6
+    // formatTokenAmount(that): assert it equals "1.5"
+  });
+});
+
+describe("smart constructors reject bad input", () =&gt; {
+  it("toAddress throws on non-40-hex", () =&gt; { /* expect(() =&gt; toAddress("0xabc")).toThrow() */ });
+  it("toChainId throws on floats / non-positives", () =&gt; { /* "3.5", "-1", "abc" */ });
+});</code></pre>
+
+      <h3>Coverage checklist (you write the assertions)</h3>
+      <ul>
+        <li>
+          <code>parseTokenAmount("1.5", 6).raw</code> === <code>1500000n</code>;
+          <code>.decimals</code> === <code>6</code>.
+        </li>
+        <li>
+          <code>formatTokenAmount(parseTokenAmount("1.5", 6))</code> === <code>"1.5"</code> (the
+          round-trip).
+        </li>
+        <li><code>toAddress("0xabc")</code> throws; a real 40-hex address returns.</li>
+        <li>
+          <code>toChainId("3.5" | "-1" | "abc")</code> each throw;
+          <code>toChainId("8453")</code> returns <code>8453</code>.
+        </li>
+      </ul>
+      <p>
+        Run <code>just exp lifi-checkout typecheck</code> (proves Part A), then
+        <code>just exp lifi-checkout test</code> (proves Part B), or
+        <code>just exp-check lifi-checkout</code> for both at once.
+      </p>
 
       <footer>
         <p>

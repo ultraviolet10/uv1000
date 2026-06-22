@@ -17,3 +17,5 @@
 
 /** Library version marker. Real exports replace this in later issues. */
 export const VERSION = "0.0.0" as const;
+
+export * from "./types.js";
