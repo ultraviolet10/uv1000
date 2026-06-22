@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reference · Branded Types &amp; Token Units</title>
+    <style>
+      :root {
+        --ink: #1a1a1a;
+        --paper: #fff;
+        --muted: #6b6657;
+        --rule: #e3ded1;
+        --accent: #7a4a1f;
+        --code-bg: #f4f1e8;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Palatino Linotype", serif;
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        margin: 0 0 0.2rem;
+      }
+      .kicker {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 1.8rem 0 0.4rem;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.25rem;
+      }
+      code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.85em;
+        background: var(--code-bg);
+        padding: 0.08em 0.3em;
+        border-radius: 3px;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.85rem;
+        margin: 0.5rem 0;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--rule);
+        padding: 0.4rem 0.5rem;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="kicker">Reference &nbsp;·&nbsp; quick recall</div>
+      <h1>Branded Types &amp; Token Units</h1>
+      <p class="muted">
+        Companion to <a href="./../lessons/0001-branded-types-and-token-units.html">Lesson 0001</a>.
+        The compressed, print-friendly version.
+      </p>
+
+      <h2>The pattern in four lines</h2>
+      <pre><code>declare const brand: unique symbol;
+type Brand&lt;T, B&gt; = T &amp; { [brand]: B };   // phantom tag, compile-time only
+type ChainId = Brand&lt;number, "ChainId"&gt;;  // a number, but not interchangeable
+const toChainId = (n: number): ChainId =&gt; n as ChainId;  // sole sanctioned cast</code></pre>
+
+      <h2>Structural vs nominal</h2>
+      <table>
+        <tr>
+          <th>Structural (TS default)</th>
+          <th>Nominal (what brands simulate)</th>
+        </tr>
+        <tr>
+          <td>
+            Same shape ⇒ same type. <code>OrderId = string</code> and
+            <code>string</code> interchange.
+          </td>
+          <td>Same data, distinct types. A brand makes them refuse to mix.</td>
+        </tr>
+      </table>
+
+      <h2>Smart constructor rules</h2>
+      <ul>
+        <li>
+          One function per brand is the <em>only</em> place an <code>as Brand</code> cast lives.
+        </li>
+        <li>It validates first, asserts once, then returns the trusted value.</li>
+        <li>Everywhere else the brand is read-only and cannot be forged.</li>
+        <li>An <code>as</code> outside a smart constructor is a code smell.</li>
+      </ul>
+
+      <h2>Token units</h2>
+      <table>
+        <tr>
+          <th>Term</th>
+          <th>Meaning</th>
+        </tr>
+        <tr>
+          <td>smallest unit</td>
+          <td>the integer the chain stores; no decimal point exists on-chain</td>
+        </tr>
+        <tr>
+          <td>decimals</td>
+          <td>token-specific exponent (USDC 6, ETH 18); meaningless to drop</td>
+        </tr>
+        <tr>
+          <td>TokenAmount</td>
+          <td><code>{ raw: bigint; decimals: number }</code>, the pair always travels together</td>
+        </tr>
+      </table>
+      <pre><code>parseUnits("1.5", 6)   // =&gt; 1500000n      (string, exponent) -&gt; bigint
+formatUnits(1500000n, 6) // =&gt; "1.5"        (bigint, exponent) -&gt; string</code></pre>
+      <ul>
+        <li>
+          Amounts are <code>bigint</code>, never <code>number</code> (float precision loss at 18
+          decimals).
+        </li>
+        <li>
+          Same human value ⇒ different integer per token, so never pass a bare
+          <code>bigint</code> around.
+        </li>
+      </ul>
+      <p class="muted">
+        Sources:
+        <a
+          href="https://www.typescriptlang.org/play/typescript/language-extensions/nominal-typing.ts.html"
+          >TS handbook nominal typing</a
+        >,
+        <a
+          href="https://www.totaltypescript.com/workshops/advanced-typescript-patterns/branded-types/what-is-a-branded-type"
+          >Total TypeScript branded types</a
+        >, <a href="https://viem.sh/docs/utilities/parseUnits">viem parseUnits</a> /
+        <a href="https://viem.sh/docs/utilities/formatUnits">formatUnits</a>.
+      </p>
+    </div>
+  </body>
+</html>

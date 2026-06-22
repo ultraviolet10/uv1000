@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lesson 0001 · Branded Types &amp; Token Units</title>
+    <style>
+      :root {
+        --ink: #1a1a1a;
+        --paper: #fdfcf9;
+        --muted: #6b6657;
+        --rule: #e3ded1;
+        --accent: #7a4a1f;
+        --code-bg: #f4f1e8;
+        --good: #2f6b34;
+        --bad: #9b2c2c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        font-size: 18px;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 47rem;
+        margin: 0 auto;
+        padding: 4rem 1.5rem 6rem;
+      }
+      .kicker {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        font-size: 2.15rem;
+        line-height: 1.1;
+        margin: 0.4rem 0 0.2rem;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 1.35rem;
+        margin: 2.6rem 0 0.6rem;
+        font-weight: 600;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.3rem;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 1.6rem 0 0.3rem;
+      }
+      p,
+      li {
+        font-size: 1.02rem;
+      }
+      .lede {
+        font-size: 1.12rem;
+        color: #333;
+      }
+      code {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.86em;
+        background: var(--code-bg);
+        padding: 0.1em 0.35em;
+        border-radius: 3px;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: inherit;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .note {
+        border-left: 3px solid var(--accent);
+        padding: 0.2rem 0 0.2rem 1rem;
+        margin: 1.2rem 0;
+        color: #444;
+        font-style: italic;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid #d9cdb8;
+      }
+      a:hover {
+        border-bottom-color: var(--accent);
+      }
+      .cites {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .quiz {
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 1.1rem 1.2rem;
+        margin: 1rem 0;
+        background: #fff;
+      }
+      .q {
+        font-weight: 600;
+        margin-bottom: 0.6rem;
+      }
+      .opt {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        font-size: 0.95rem;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.55rem 0.8rem;
+        margin: 0.35rem 0;
+        cursor: pointer;
+        transition: 0.12s;
+      }
+      .opt:hover {
+        border-color: var(--accent);
+      }
+      .opt.correct {
+        border-color: var(--good);
+        background: #eef6ee;
+        color: var(--good);
+      }
+      .opt.wrong {
+        border-color: var(--bad);
+        background: #fbeeee;
+        color: var(--bad);
+      }
+      .verdict {
+        font-size: 0.85rem;
+        margin-top: 0.4rem;
+        min-height: 1.1rem;
+      }
+      details {
+        margin: 0.6rem 0;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.5rem 0.8rem;
+        background: #fff;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .task {
+        background: #fff;
+        border: 1px dashed var(--accent);
+        border-radius: 8px;
+        padding: 1rem 1.2rem;
+      }
+      .task li {
+        margin: 0.3rem 0;
+      }
+      footer {
+        margin-top: 3rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--rule);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="kicker">Lesson 0001 &nbsp;·&nbsp; IC-2 &nbsp;·&nbsp; TypeScript + EVM</div>
+      <h1>Branded Types &amp; Token Units</h1>
+      <p class="lede">
+        Make the compiler refuse to let you pay <em>100</em> when the chain wanted
+        <em>100000000n</em>, or send an amount where a chain id belongs. This is the foundation
+        every later issue stands on.
+      </p>
+
+      <div class="note">
+        Mission tie-in: a checkout moves money. The worst bugs in payment code are category errors,
+        a chain id used as an amount, a human "1.5" sent as 1.5 wei, a recipient and a sender
+        swapped. IC-2 spends the type system to make those bugs <em>fail to compile</em>.
+      </div>
+
+      <h2>1. Why TypeScript lets the bug through</h2>
+      <p>
+        TypeScript is <strong>structural</strong>: a type is "shaped like a duck, it's a duck". Two
+        aliases backed by <code>string</code> are interchangeable, so
+        <code>type OrderId = string</code> and <code>type Address = string</code> give you zero
+        protection, you can pass one where the other is expected and the compiler stays silent.
+      </p>
+      <p>
+        A <strong>nominal</strong> system treats each named type as distinct even when the data is
+        identical. TypeScript has no nominal types built in, but you can simulate them with a
+        <strong>brand</strong>: a phantom tag that exists only in the type system.
+      </p>
+      <p class="cites">
+        Source: TypeScript handbook,
+        <a
+          href="https://www.typescriptlang.org/play/typescript/language-extensions/nominal-typing.ts.html"
+          >Nominal Typing example</a
+        >.
+      </p>
+
+      <h2>2. The brand pattern</h2>
+      <p>
+        Two flavours. The handbook one uses a literal <code>__brand</code> property by convention:
+      </p>
+      <pre><code>// nothing here exists at runtime; the &amp; intersection is compile-time only
+type OrderId = string &amp; { __brand: "OrderId" };
+type Address = `0x${string}` &amp; { __brand: "Address" };</code></pre>
+      <p>
+        The reusable one (Total TypeScript) factors the tag into a generic helper backed by a
+        <code>unique symbol</code> so the brand "can never be satisfied" by accident:
+      </p>
+      <pre><code>declare const brand: unique symbol;
+type Brand&lt;T, B&gt; = T &amp; { [brand]: B };
+
+type OrderId = Brand&lt;`0x${string}`, "OrderId"&gt;;
+type ChainId = Brand&lt;number, "ChainId"&gt;;</code></pre>
+      <p class="cites">
+        Source: Total TypeScript,
+        <a
+          href="https://www.totaltypescript.com/workshops/advanced-typescript-patterns/branded-types/what-is-a-branded-type"
+          >What is a Branded Type?</a
+        >
+      </p>
+
+      <h3>Smart constructors</h3>
+      <p>
+        A branded value can only be created by code you trust. That code is the
+        <strong>smart constructor</strong>: it validates, then <em>asserts</em> the brand once.
+        Everywhere else, the brand is read-only and unfakeable.
+      </p>
+      <pre><code>function toAddress(s: string): Address {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(s)) throw new Error("bad address");
+  return s as Address;            // the ONE sanctioned place to assert the brand
+}</code></pre>
+      <div class="note">
+        The <code>as</code> assertion is a smell <em>except</em> inside a smart constructor, where
+        it is the deliberate boundary between "unchecked input" and "trusted value". Keep the casts
+        in one file so review has one place to look.
+      </div>
+
+      <h2>3. Token units: decimals never travel alone</h2>
+      <p>
+        On-chain there are no decimals. ERC-20 amounts are integers in the token's
+        <strong>smallest unit</strong>. 1.5 USDC (6 decimals) is the integer <code>1500000</code>;
+        1.5 ETH (18 decimals) is <code>1500000000000000000</code>. The same human number is a wildly
+        different integer depending on the token, so a raw <code>bigint</code> is meaningless
+        without its <code>decimals</code>.
+      </p>
+      <p>That is the whole argument for modelling an amount as a pair, not a number:</p>
+      <pre><code>// the design IC-2 asks you to build (you write this by hand)
+type TokenAmount = { raw: bigint; decimals: number };</code></pre>
+      <p>
+        viem gives you the two pure converters between human strings and smallest-unit integers.
+        Exact signatures, from the docs:
+      </p>
+      <pre><code>import { parseUnits, formatUnits } from "viem";
+
+parseUnits("420", 9)        // =&gt; 420000000000n        (string, exponent) -&gt; bigint
+formatUnits(420000000000n, 9) // =&gt; "420"              (bigint, exponent) -&gt; string</code></pre>
+      <p class="cites">
+        Source: viem <a href="https://viem.sh/docs/utilities/parseUnits">parseUnits</a> ·
+        <a href="https://viem.sh/docs/utilities/formatUnits">formatUnits</a>. Note amounts are
+        <code>bigint</code>, never <code>number</code> (precision).
+      </p>
+
+      <h2>4. Check yourself</h2>
+      <p class="muted">
+        Retrieval practice. Pick before you peek, getting it wrong is part of the work.
+      </p>
+
+      <div class="quiz" id="quiz">
+        <div class="q">Q1. Where does a branded type's brand exist?</div>
+        <div data-correct="0">
+          <button class="opt">Purely at the type level</button>
+          <button class="opt">Purely at runtime values</button>
+          <button class="opt">Inside both type runtime</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q2. Why does plain <code>type OrderId = string</code> give no protection?
+        </div>
+        <div data-correct="0">
+          <button class="opt">Its type system is structural</button>
+          <button class="opt">Its type system stays nominal</button>
+          <button class="opt">Because strings are mutable values</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q3. The single sanctioned job of a smart constructor is to
+        </div>
+        <div data-correct="0">
+          <button class="opt">validate then assert the brand</button>
+          <button class="opt">strip away an existing brand</button>
+          <button class="opt">convert the brand back again</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q4. In <code>{ raw: bigint; decimals: number }</code>, <code>raw</code> holds
+        </div>
+        <div data-correct="0">
+          <button class="opt">the amount in smallest units</button>
+          <button class="opt">the amount in human numbers</button>
+          <button class="opt">the amount as a decimal value</button>
+        </div>
+        <div class="verdict"></div>
+      </div>
+
+      <h3>Predict the output</h3>
+      <details>
+        <summary>
+          What is <code>parseUnits("2.5", 6)</code>? And why not just write
+          <code>2.5 * 10**6</code>?
+        </summary>
+        <p>
+          <code>2500000n</code>. You avoid <code>number</code> math because floats lose precision at
+          token scale (18 decimals overflows <code>Number.MAX_SAFE_INTEGER</code>), which silently
+          mis-pays. <code>bigint</code> is exact.
+        </p>
+      </details>
+      <details>
+        <summary>Would <code>toAddress("0xabc")</code> with the regex above succeed?</summary>
+        <p>
+          No. <code>0xabc</code> is 3 hex chars; the regex demands exactly 40. The smart constructor
+          throws, so a malformed address can never wear the <code>Address</code> brand.
+        </p>
+      </details>
+
+      <h2>5. Build it (IC-2)</h2>
+      <div class="task">
+        <p>
+          You handwrite this in <code>experiments/lifi-checkout/core/src/types.ts</code> and export
+          from <code>index.ts</code>. I will pair-debug, I will not write it for you.
+        </p>
+        <ul>
+          <li>
+            A <code>Brand&lt;T, B&gt;</code> helper (pick the <code>unique symbol</code> flavour).
+          </li>
+          <li>
+            Brands: <code>Address</code>, <code>ChainId</code>, <code>Hex</code>,
+            <code>OrderId</code>, <code>Nonce</code>, and <code>TokenAmount</code> (the
+            <code>{ raw, decimals }</code> pair).
+          </li>
+          <li>
+            Smart constructors: <code>toAddress</code>, <code>toChainId</code>,
+            <code>toTokenAmount</code>, plus parse/format helpers wrapping
+            <code>parseUnits</code>/<code>formatUnits</code>.
+          </li>
+          <li>Keep it pure, no I/O, no network.</li>
+        </ul>
+        <p style="margin-bottom: 0">
+          <strong>Done when</strong> (the issue's acceptance criteria):
+        </p>
+        <ul style="margin-top: 0.2rem">
+          <li>
+            a <code>// @ts-expect-error</code> test proves a raw <code>bigint</code> (or plain
+            string) is rejected where a brand is expected;
+          </li>
+          <li>a parse → format round-trip test passes;</li>
+          <li><code>just exp test lifi-checkout</code> is green.</li>
+        </ul>
+      </div>
+
+      <footer>
+        <p>
+          <strong>Primary source</strong> (read this next):
+          <a
+            href="https://www.totaltypescript.com/workshops/advanced-typescript-patterns/branded-types/what-is-a-branded-type"
+            >Total TypeScript, Branded Types</a
+          >. Quick reference:
+          <a href="./../reference/branded-types.html">reference/branded-types.html</a>.
+        </p>
+        <p>
+          Next up:
+          <a href="./0002-eip-7930-interop-addresses.html"
+            >Lesson 0002, EIP-7930 interop addresses (IC-3)</a
+          >
+          will brand real interoperable addresses, so the <code>Address</code> brand you build here
+          gets used immediately.
+        </p>
+        <p>
+          <em
+            >Stuck on any line? Ask me. I am your teacher for this, that is what pair-debugging is
+            for.</em
+          >
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      document.querySelectorAll("#quiz [data-correct]").forEach(function (group) {
+        var correct = Number(group.getAttribute("data-correct"));
+        var opts = group.querySelectorAll(".opt");
+        var verdict = group.nextElementSibling;
+        opts.forEach(function (btn, i) {
+          btn.addEventListener("click", function () {
+            opts.forEach(function (b) {
+              b.disabled = true;
+            });
+            if (i === correct) {
+              btn.classList.add("correct");
+              verdict.textContent = "Correct.";
+              verdict.style.color = "#2f6b34";
+            } else {
+              btn.classList.add("wrong");
+              opts[correct].classList.add("correct");
+              verdict.textContent = "Not quite, the highlighted answer is right.";
+              verdict.style.color = "#9b2c2c";
+            }
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
