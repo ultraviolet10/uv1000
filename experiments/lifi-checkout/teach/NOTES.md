@@ -15,3 +15,10 @@
   record NNNN-ic-<n>-_.md. Keep GLOSSARY.md aligned with the LI.FI glossary.
 - Learning records: write only on demonstrated understanding, prior knowledge
   disclosed, or a corrected misconception. Not for mere coverage.
+- DELIVERY FORMAT (hard rule): all teaching content lives in self-contained HTML
+  lessons under teach/lessons/, following the established template (Tufte-style CSS
+  from 0001/0002, cited claims, worked examples, interactive quiz, predict-the-output,
+  build task, test spec, primary-source + next-lesson links). Never teach concepts as
+  terminal/chat prose. Walkthroughs (e.g. "encode direction") go INTO the lesson HTML,
+  not the chat. Open each lesson with `open <file>`. Chat is for pair-debugging only.
+  This holds for every future session.

@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lesson 0002 · EIP-7930 Interoperable Addresses</title>
+    <style>
+      :root {
+        --ink: #1a1a1a;
+        --paper: #fdfcf9;
+        --muted: #6b6657;
+        --rule: #e3ded1;
+        --accent: #7a4a1f;
+        --code-bg: #f4f1e8;
+        --good: #2f6b34;
+        --bad: #9b2c2c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        font-size: 18px;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 47rem;
+        margin: 0 auto;
+        padding: 4rem 1.5rem 6rem;
+      }
+      .kicker {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        font-size: 2.15rem;
+        line-height: 1.1;
+        margin: 0.4rem 0 0.2rem;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 1.35rem;
+        margin: 2.6rem 0 0.6rem;
+        font-weight: 600;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.3rem;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 1.6rem 0 0.3rem;
+      }
+      p,
+      li {
+        font-size: 1.02rem;
+      }
+      .lede {
+        font-size: 1.12rem;
+        color: #333;
+      }
+      code {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.86em;
+        background: var(--code-bg);
+        padding: 0.1em 0.35em;
+        border-radius: 3px;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: inherit;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .note {
+        border-left: 3px solid var(--accent);
+        padding: 0.2rem 0 0.2rem 1rem;
+        margin: 1.2rem 0;
+        color: #444;
+        font-style: italic;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid #d9cdb8;
+      }
+      a:hover {
+        border-bottom-color: var(--accent);
+      }
+      .cites {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .quiz {
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 1.1rem 1.2rem;
+        margin: 1rem 0;
+        background: #fff;
+      }
+      .q {
+        font-weight: 600;
+        margin-bottom: 0.6rem;
+      }
+      .opt {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        font-size: 0.95rem;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.55rem 0.8rem;
+        margin: 0.35rem 0;
+        cursor: pointer;
+        transition: 0.12s;
+      }
+      .opt:hover {
+        border-color: var(--accent);
+      }
+      .opt.correct {
+        border-color: var(--good);
+        background: #eef6ee;
+        color: var(--good);
+      }
+      .opt.wrong {
+        border-color: var(--bad);
+        background: #fbeeee;
+        color: var(--bad);
+      }
+      .verdict {
+        font-size: 0.85rem;
+        margin-top: 0.4rem;
+        min-height: 1.1rem;
+      }
+      details {
+        margin: 0.6rem 0;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.5rem 0.8rem;
+        background: #fff;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .task {
+        background: #fff;
+        border: 1px dashed var(--accent);
+        border-radius: 8px;
+        padding: 1rem 1.2rem;
+      }
+      .task li {
+        margin: 0.3rem 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.85rem;
+        margin: 0.6rem 0;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--rule);
+        padding: 0.4rem 0.5rem;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 3rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--rule);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="kicker">Lesson 0002 &nbsp;·&nbsp; IC-3 &nbsp;·&nbsp; EVM + TypeScript</div>
+      <h1>EIP-7930 Interoperable Addresses</h1>
+      <p class="lede">
+        The LI.FI Intents API never takes a bare <code>0x</code> address. Every <code>user</code>,
+        <code>asset</code>, and <code>receiver</code> is an <strong>interoperable address</strong>:
+        the chain and the address packed into one byte string. IC-3 is the codec that produces and
+        reads them.
+      </p>
+
+      <div class="note">
+        Mission tie-in: a payment crosses chains, so "this USDC" is meaningless without "on which
+        chain". EIP-7930 binds the two. You will hand these bytes to <code>/quote/request</code> and
+        into the StandardOrder, so getting the layout exactly right is load-bearing for everything
+        after.
+      </div>
+
+      <h2>1. The format (six fields)</h2>
+      <pre><code>┌─────────┬───────────┬──────────────────────┬────────────────┬───────────────┬─────────┐
+│ Version │ ChainType │ ChainReferenceLength │ ChainReference │ AddressLength │ Address │
+└─────────┴───────────┴──────────────────────┴────────────────┴───────────────┴─────────┘</code></pre>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Size</th>
+          <th>For EVM</th>
+        </tr>
+        <tr>
+          <td>Version</td>
+          <td>2 bytes</td>
+          <td><code>0x0001</code></td>
+        </tr>
+        <tr>
+          <td>ChainType</td>
+          <td>2 bytes</td>
+          <td><code>0x0000</code> (EVM)</td>
+        </tr>
+        <tr>
+          <td>ChainReferenceLength</td>
+          <td>1 byte</td>
+          <td>how many bytes the chain id takes</td>
+        </tr>
+        <tr>
+          <td>ChainReference</td>
+          <td>variable</td>
+          <td>chain id, minimal big-endian</td>
+        </tr>
+        <tr>
+          <td>AddressLength</td>
+          <td>1 byte</td>
+          <td><code>0x14</code> (20)</td>
+        </tr>
+        <tr>
+          <td>Address</td>
+          <td>variable</td>
+          <td>the 20-byte address</td>
+        </tr>
+      </table>
+      <p class="cites">
+        Sources: <a href="https://eips.ethereum.org/EIPS/eip-7930">ERC-7930 spec</a> (the box +
+        examples),
+        <a href="https://docs.li.fi/lifi-intents/intents-api/api-overview"
+          >LI.FI API overview, Interoperable Addresses</a
+        >.
+      </p>
+
+      <h2>2. The load-bearing insight: lengths are dynamic</h2>
+      <p>
+        Notice <code>ChainReferenceLength</code> and <code>AddressLength</code> are
+        <em>in the data</em>. That is the whole reason this is a codec and not string concatenation.
+        The chain reference is the chain id as its <strong>minimal big-endian</strong> bytes, so its
+        length varies:
+      </p>
+      <pre><code>Base      chainId 8453  = 0x2105   -> length 0x02
+Arbitrum  chainId 42161 = 0xA4B1   -> length 0x02
+Ethereum  chainId 1     = 0x01     -> length 0x01
+Optimism  chainId 10    = 0x0A     -> length 0x01</code></pre>
+      <p>
+        So your encoder must <em>compute</em> the length, and your decoder must <em>read</em> it
+        before it knows how many bytes to consume. Hardcoding <code>02</code> works until someone
+        pays on a one-byte-chain-id chain and silently corrupts the address.
+      </p>
+
+      <h2>3. A worked EVM example (USDC on Base)</h2>
+      <pre><code>0x0001|0000|02|2105|14|833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+  ^^^^ Version: 1
+       ^^^^ ChainType: EVM (0x0000)
+            ^^ ChainReferenceLength: 2 bytes
+               ^^^^ ChainReference: 8453 (hex 2105) = Base
+                    ^^ AddressLength: 20 bytes (0x14)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Address</code></pre>
+      <p>
+        Concatenated with no separators:
+        <code>0x0001000002210514833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code>. This exact value is
+        what LI.FI shows for the USDC-on-Base asset.
+      </p>
+      <p class="cites">
+        Fixture from
+        <a href="https://docs.li.fi/lifi-intents/intents-api/api-overview">LI.FI API overview</a>.
+        More vectors (mainnet 1-byte chain, chain-agnostic) in
+        <a href="https://eips.ethereum.org/EIPS/eip-7930">the spec examples</a>.
+      </p>
+
+      <h2>4. The viem tools you need (no hand-rolled hex math)</h2>
+      <table>
+        <tr>
+          <th>Need</th>
+          <th>viem</th>
+        </tr>
+        <tr>
+          <td>number -> minimal hex</td>
+          <td><code>toHex(8453)</code> -> <code>"0x2105"</code></td>
+        </tr>
+        <tr>
+          <td>fixed-width hex</td>
+          <td><code>toHex(1, { size: 2 })</code> / <code>padHex</code></td>
+        </tr>
+        <tr>
+          <td>byte length of hex</td>
+          <td><code>size("0x2105")</code> -> <code>2</code></td>
+        </tr>
+        <tr>
+          <td>join byte strings</td>
+          <td><code>concat([a, b, c])</code></td>
+        </tr>
+        <tr>
+          <td>slice bytes out</td>
+          <td><code>slice(hex, start, end)</code> (byte offsets)</td>
+        </tr>
+        <tr>
+          <td>hex -> number</td>
+          <td><code>hexToNumber("0x2105")</code> -> <code>8453</code></td>
+        </tr>
+        <tr>
+          <td>checksum an address</td>
+          <td><code>getAddress(...)</code></td>
+        </tr>
+      </table>
+      <p class="cites">
+        All from <a href="https://viem.sh/docs/utilities/toHex">viem utilities</a> (toHex, size,
+        concat, slice, hexToNumber, getAddress).
+      </p>
+
+      <h2>5. Encode, step by step</h2>
+      <p>
+        <code>encodeInteropAddress(chainId, address): Hex</code> assembles six fields left to right,
+        then <code>concat</code>s them. Reading off the Base fixture
+        <code>0x0001|0000|02|2105|14|&lt;addr&gt;</code>:
+      </p>
+
+      <div class="note">
+        The trap first: <code>toHex(420)</code> returns <code>"0x1a4"</code>, three nibbles, NOT
+        byte-aligned. Never feed a raw <code>toHex(chainId)</code> into the byte stream. Use the
+        <code>size</code> option (<code>numberToHex(value, { size })</code>) to get whole,
+        big-endian bytes.
+      </div>
+
+      <ol>
+        <li><strong>version</strong> = <code>"0x0001"</code> (2 bytes, literal).</li>
+        <li><strong>chainType</strong> = <code>"0x0000"</code> (2 bytes, EVM, literal).</li>
+        <li>
+          <strong>refLen</strong> = whole bytes the chain id needs, e.g.
+          <code>Math.ceil(chainId.toString(16).length / 2)</code> (8453 -&gt; "2105" -&gt; 2; 1
+          -&gt; "1" -&gt; 1; 10 -&gt; "a" -&gt; 1).
+        </li>
+        <li>
+          <strong>ref</strong> = <code>numberToHex(chainId, { size: refLen })</code>, byte-aligned
+          big-endian, e.g. <code>numberToHex(8453, { size: 2 })</code> = <code>"0x2105"</code>.
+        </li>
+        <li>
+          <strong>refLenByte</strong> = <code>numberToHex(refLen, { size: 1 })</code> (<code
+            >0x02</code
+          >
+          for Base).
+        </li>
+        <li>
+          <strong>addrLenByte</strong> = <code>numberToHex(20, { size: 1 })</code> =
+          <code>"0x14"</code> (constant for EVM). Assert <code>size(address) === 20</code> first.
+        </li>
+        <li><strong>address</strong> = your 20-byte <code>Address</code> brand.</li>
+        <li>
+          <strong>assemble</strong>:
+          <code>concat([version, chainType, refLenByte, ref, addrLenByte, address])</code>, in that
+          exact order.
+        </li>
+      </ol>
+      <pre><code>0x0001 + 0x0000 + 0x02 + 0x2105 + 0x14 + 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+= 0x0001000002210514833589fCD6eDb6E08f4c7C32D4f71b54bdA02913   (the Base fixture)</code></pre>
+      <ul>
+        <li>
+          The length byte always precedes the thing it measures, for both the reference and the
+          address.
+        </li>
+        <li>
+          <code>refLen</code> is computed, never hardcoded <code>02</code>. That is what makes the
+          encoder work on mainnet (1-byte chain id) as well as Base (2-byte).
+        </li>
+        <li>
+          Decode is this list run backwards: <code>slice</code> by byte offsets, read each length
+          byte before the field it sizes, <code>hexToNumber</code> the reference,
+          <code>getAddress</code> the address.
+        </li>
+      </ul>
+
+      <h2>6. Decode, step by step</h2>
+      <p>
+        <code>decodeInteropAddress(hex): { chainId, address }</code> is encode run backwards. The
+        key tool is viem <code>slice(value, start, end)</code>, which takes
+        <strong>byte</strong> offsets (start inclusive, end exclusive):
+        <code>slice("0x0123456789", 1, 4)</code> -&gt; <code>0x234567</code>.
+      </p>
+
+      <div class="note">
+        You cannot slice the reference until you have read its length byte. That is the mirror of
+        the encode rule "length precedes the field": read the length, THEN slice that many bytes.
+        The reference length is dynamic, so every offset after it is computed from
+        <code>refLen</code>.
+      </div>
+
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Byte range</th>
+          <th>viem</th>
+        </tr>
+        <tr>
+          <td>version</td>
+          <td><code>[0, 2)</code></td>
+          <td><code>slice(hex, 0, 2)</code>, assert <code>=== "0x0001"</code></td>
+        </tr>
+        <tr>
+          <td>chainType</td>
+          <td><code>[2, 4)</code></td>
+          <td><code>slice(hex, 2, 4)</code>, assert <code>=== "0x0000"</code></td>
+        </tr>
+        <tr>
+          <td>refLen</td>
+          <td><code>[4, 5)</code></td>
+          <td><code>hexToNumber(slice(hex, 4, 5))</code></td>
+        </tr>
+        <tr>
+          <td>ref -&gt; chainId</td>
+          <td><code>[5, 5 + refLen)</code></td>
+          <td><code>hexToNumber(slice(hex, 5, 5 + refLen))</code></td>
+        </tr>
+        <tr>
+          <td>addrLen</td>
+          <td><code>[5 + refLen, 6 + refLen)</code></td>
+          <td><code>hexToNumber(slice(hex, 5 + refLen, 6 + refLen))</code></td>
+        </tr>
+        <tr>
+          <td>address</td>
+          <td><code>[6 + refLen, 6 + refLen + addrLen)</code></td>
+          <td><code>getAddress(slice(hex, 6 + refLen, 6 + refLen + addrLen))</code></td>
+        </tr>
+      </table>
+
+      <ul>
+        <li>
+          Validate <code>version</code> and <code>chainType</code> up front and throw on mismatch.
+          This function is itself a smart constructor, so the <code>as ChainId</code> /
+          <code>as Address</code> casts on the way out are sanctioned, after validation.
+        </li>
+        <li>
+          <code>getAddress</code> returns the checksummed address. Encode-then-decode therefore
+          yields the canonical casing, so your round-trip <code>toEqual</code> compares against the
+          checksummed form.
+        </li>
+        <li>
+          Optional hardening: assert <code>size(hex) === 6 + refLen + addrLen</code> to reject
+          trailing junk.
+        </li>
+        <li>Return <code>{ chainId, address }</code>.</li>
+      </ul>
+      <p>
+        Imports you will add for decode: <code>slice</code>, <code>hexToNumber</code>,
+        <code>getAddress</code>, <code>size</code> from <code>viem</code>.
+      </p>
+
+      <h2>7. Check yourself</h2>
+      <div class="quiz" id="quiz">
+        <div class="q">Q1. In an EVM interoperable address, the ChainType bytes are</div>
+        <div data-correct="0">
+          <button class="opt">always two zero bytes</button>
+          <button class="opt">always two one bytes</button>
+          <button class="opt">equal to the chain id</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q2. ChainReferenceLength is in the format because
+        </div>
+        <div data-correct="0">
+          <button class="opt">chain references vary in length</button>
+          <button class="opt">addresses vary in their length</button>
+          <button class="opt">the version changes over releases</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q3. For Base (chain id 8453), the chain reference bytes are
+        </div>
+        <div data-correct="0">
+          <button class="opt">0x2105, two bytes long</button>
+          <button class="opt">0x8453, two bytes long</button>
+          <button class="opt">0x2105, four bytes long</button>
+        </div>
+        <div class="verdict"></div>
+
+        <div class="q" style="margin-top: 1rem">
+          Q4. To read the Address back out on decode, you must first
+        </div>
+        <div data-correct="0">
+          <button class="opt">read its declared length byte</button>
+          <button class="opt">assume a fixed twenty bytes</button>
+          <button class="opt">strip a trailing pad byte</button>
+        </div>
+        <div class="verdict"></div>
+      </div>
+
+      <h3>Predict the output</h3>
+      <details>
+        <summary>
+          What does <code>0x00010000010114d8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code> decode to?
+        </summary>
+        <p>
+          Version <code>1</code>, ChainType EVM, ChainReferenceLength <code>1</code>, ChainReference
+          <code>0x01</code> = chain id <strong>1 (Ethereum mainnet)</strong>, AddressLength
+          <code>0x14</code>, Address
+          <code>0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code> (vitalik.eth). Note the chain
+          reference is one byte here, not two.
+        </p>
+      </details>
+      <details>
+        <summary>
+          Why is <code>ChainReferenceLength = 0</code> legal, and what does it mean?
+        </summary>
+        <p>
+          It is a chain-agnostic address: the address with no chain binding (spec Example 3). The
+          spec only forbids <em>both</em> ChainReferenceLength and AddressLength being zero at once.
+          You will not emit these for payments, but your decoder should not choke on a zero-length
+          chain reference.
+        </p>
+      </details>
+
+      <h2>8. Build it (IC-3)</h2>
+      <div class="task">
+        <p>
+          Handwrite in <code>core/src/codec.ts</code> (or wherever you like in core), export from
+          <code>index.ts</code>. I pair-debug, I do not write it.
+        </p>
+        <ul>
+          <li>
+            <code>encodeInteropAddress(chainId: ChainId, address: Address): Hex</code>, EVM only:
+            version <code>0x0001</code>, chainType <code>0x0000</code>, then the computed
+            chain-reference length + bytes, then <code>0x14</code> + the 20-byte address.
+          </li>
+          <li>
+            <code>decodeInteropAddress(hex: Hex): { chainId: ChainId; address: Address }</code>,
+            reading the length bytes to know how much to slice. Validate version and chainType,
+            throw on mismatch (smart-constructor discipline from IC-2).
+          </li>
+          <li>
+            Reuse your IC-2 brands: input/output an <code>Address</code> and <code>ChainId</code>,
+            return a <code>Hex</code>.
+          </li>
+          <li>Pure, no I/O.</li>
+        </ul>
+        <p style="margin-bottom: 0"><strong>Done when:</strong></p>
+        <ul style="margin-top: 0.2rem">
+          <li>
+            round-trip: <code>decode(encode(chainId, addr))</code> gives back the same chain id and
+            address;
+          </li>
+          <li>
+            encoding USDC-on-Base matches the fixture string above exactly (<code>toBe</code> on the
+            hex);
+          </li>
+          <li>a malformed prefix (wrong version/chainType) throws;</li>
+          <li><code>just exp-check lifi-checkout</code> green.</li>
+        </ul>
+      </div>
+
+      <h2>9. The test spec (IC-3)</h2>
+      <p>
+        Add <code>src/__tests__/codec.test.ts</code>. Same matchers as Lesson 0001
+        (<code>toBe</code>, <code>toEqual</code>, wrapped <code>toThrow</code>). Real fixtures to
+        assert against:
+      </p>
+      <pre><code>// USDC on Base (chainId 8453), from LI.FI docs
+0x0001000002210514833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+
+// USDC on Arbitrum (chainId 42161 = 0xA4B1), from the quickstart
+0x0001000002A4B114af88d065e77c8cC2239327C5EDb3A432268e5831
+
+// vitalik.eth on mainnet (chainId 1, one-byte ref), from the ERC-7930 spec
+0x00010000010114d8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code></pre>
+      <ul>
+        <li>
+          <code
+            >encodeInteropAddress(8453 as ChainId, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as
+            Address)</code
+          >
+          equals the Base fixture (<code>toBe</code>).
+        </li>
+        <li>
+          <code>decodeInteropAddress(baseFixture)</code> equals
+          <code>{ chainId: 8453, address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }</code>
+          (<code>toEqual</code>; mind address checksum casing).
+        </li>
+        <li>
+          The mainnet vector proves your decoder handles a <strong>one-byte</strong> chain
+          reference, not just two.
+        </li>
+        <li>
+          A tampered version (e.g. flip <code>0001</code> to <code>0002</code>) throws (wrapped
+          <code>toThrow</code>).
+        </li>
+      </ul>
+      <div class="note">
+        Open question to resolve live with Tavily when you hit it: does LI.FI accept the
+        minimal-length chain reference for one-byte chains (mainnet, Optimism), or does it expect a
+        fixed width? The docs only show two-byte examples. Encode to the spec (minimal), but verify
+        against a one-byte chain before you trust it in IC-6.
+      </div>
+
+      <h3>Remaining tests (detailed checklist)</h3>
+      <p>
+        Done so far: <code>☑</code> encode Base (<code>toBe</code> fixture), <code>☑</code> decode
+        Base (<code>toStrictEqual</code>). The set below is what still needs writing for IC-3 to be
+        complete. One <code>it()</code> per row, descriptive name, assertion inside.
+      </p>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Test (it name)</th>
+          <th>Call &amp; assertion</th>
+          <th>Why it matters</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>decodes the mainnet one-byte vector</td>
+          <td>
+            <code
+              >decodeInteropAddress(0x00010000010114d8dA6BF26964aF9D7eEd9e03E53415D37aA96045)</code
+            >
+            →
+            <code
+              >toStrictEqual({ chainId: 1, address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+              })</code
+            >
+          </td>
+          <td>
+            Proves the decoder reads a <strong>one-byte</strong> chain reference (refLen 1), not
+            just Base's two. Your highest-value missing test.
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>decodes USDC on Arbitrum</td>
+          <td>
+            <code
+              >decodeInteropAddress(0x0001000002A4B114af88d065e77c8cC2239327C5EDb3A432268e5831)</code
+            >
+            →
+            <code
+              >toStrictEqual({ chainId: 42161, address: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+              })</code
+            >
+            (checksummed)
+          </td>
+          <td>
+            A second two-byte chain. Guards against accidentally hardcoding anything Base-specific.
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>encodes the mainnet one-byte vector</td>
+          <td>
+            <code
+              >encodeInteropAddress(1 as ChainId, "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" as
+              Address)</code
+            >
+            → <code>toBe("0x00010000010114d8dA6BF26964aF9D7eEd9e03E53415D37aA96045")</code>
+          </td>
+          <td>
+            Proves <code>encode</code>'s <code>refLen</code> computes 1 byte for chain id 1. Mirror
+            of test 1 on the encode side.
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>round-trips encode then decode</td>
+          <td>
+            <code>decodeInteropAddress(encodeInteropAddress(c, a))</code> →
+            <code>toStrictEqual({ chainId: c, address: getAddress(a) })</code>, for Base and mainnet
+          </td>
+          <td>
+            The composition property: the two functions are exact inverses. Note the expected
+            address is the <code>getAddress</code>-checksummed form.
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>encode rejects a wrong-length address</td>
+          <td>
+            <code
+              >expect(() =&gt; encodeInteropAddress(8453 as ChainId, "0x1234" as
+              Address)).toThrow()</code
+            >
+          </td>
+          <td>
+            Exercises your address length guard (the <code>size(address) !== 20</code> / 42-char
+            check).
+          </td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>decode throws on a tampered version</td>
+          <td>
+            flip the Base fixture's <code>0001</code> → <code>0002</code>,
+            <code>expect(() =&gt; decodeInteropAddress(bad)).toThrow()</code>
+          </td>
+          <td>Exercises the version-validation branch of decode.</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>decode throws on a non-EVM chainType</td>
+          <td>
+            flip the <code>0000</code> chainType bytes (e.g. to <code>0002</code>),
+            <code>expect(() =&gt; decodeInteropAddress(bad)).toThrow()</code>
+          </td>
+          <td>Exercises the chainType-validation branch (a separate condition from version).</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>(optional) decode rejects trailing junk</td>
+          <td>append extra bytes to a valid fixture, expect <code>toThrow()</code></td>
+          <td>
+            Only if you added the <code>size(hex) === 6 + refLen + addrLen</code> hardening. Skip
+            otherwise.
+          </td>
+        </tr>
+      </table>
+      <p>
+        Then one non-test change: add <code>export * from "./codec.js"</code> to
+        <code>index.ts</code> and repoint the test imports to <code>../index</code>, so the suite
+        exercises the public surface (the "export from index.ts" requirement).
+      </p>
+      <p class="muted">
+        Naming nit while you are in here: your second <code>describe</code> block is labelled
+        "encode" but tests decode, rename it to "decode".
+      </p>
+
+      <footer>
+        <p>
+          <strong>Primary sources</strong> (read these):
+          <a href="https://eips.ethereum.org/EIPS/eip-7930">ERC-7930</a> and the
+          <a href="https://docs.li.fi/lifi-intents/intents-api/api-overview">LI.FI API overview</a>.
+          Quick reference: <a href="./../reference/eip-7930.html">reference/eip-7930.html</a>.
+        </p>
+        <p>
+          Builds on <a href="./0001-branded-types-and-token-units.html">Lesson 0001</a> (you reuse
+          the <code>Address</code>/<code>ChainId</code>/<code>Hex</code> brands). Next: Lesson 0003,
+          StandardOrder ABI tuple + deterministic orderId (IC-4), which embeds these interop
+          addresses.
+        </p>
+        <p><em>Stuck decoding a slice offset, or unsure which viem helper? Ask me.</em></p>
+      </footer>
+    </div>
+
+    <script>
+      document.querySelectorAll("#quiz [data-correct]").forEach(function (group) {
+        var correct = Number(group.getAttribute("data-correct"));
+        var opts = group.querySelectorAll(".opt");
+        var verdict = group.nextElementSibling;
+        opts.forEach(function (btn, i) {
+          btn.addEventListener("click", function () {
+            opts.forEach(function (b) {
+              b.disabled = true;
+            });
+            if (i === correct) {
+              btn.classList.add("correct");
+              verdict.textContent = "Correct.";
+              verdict.style.color = "#2f6b34";
+            } else {
+              btn.classList.add("wrong");
+              opts[correct].classList.add("correct");
+              verdict.textContent = "Not quite, the highlighted answer is right.";
+              verdict.style.color = "#9b2c2c";
+            }
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

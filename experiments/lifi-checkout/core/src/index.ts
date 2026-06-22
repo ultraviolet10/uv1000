@@ -19,3 +19,4 @@
 export const VERSION = "0.0.0" as const;
 
 export * from "./types.js";
+export * from "./codec.js";

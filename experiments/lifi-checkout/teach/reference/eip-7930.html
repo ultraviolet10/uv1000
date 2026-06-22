@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reference · EIP-7930 Interoperable Addresses</title>
+    <style>
+      :root {
+        --ink: #1a1a1a;
+        --paper: #fff;
+        --muted: #6b6657;
+        --rule: #e3ded1;
+        --accent: #7a4a1f;
+        --code-bg: #f4f1e8;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Palatino Linotype", serif;
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        margin: 0 0 0.2rem;
+      }
+      .kicker {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 1.8rem 0 0.4rem;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.25rem;
+      }
+      code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.85em;
+        background: var(--code-bg);
+        padding: 0.08em 0.3em;
+        border-radius: 3px;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.85rem;
+        margin: 0.5rem 0;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--rule);
+        padding: 0.4rem 0.5rem;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="kicker">Reference &nbsp;·&nbsp; quick recall</div>
+      <h1>EIP-7930 Interoperable Addresses</h1>
+      <p class="muted">
+        Companion to <a href="./../lessons/0002-eip-7930-interop-addresses.html">Lesson 0002</a>.
+        EVM-focused.
+      </p>
+
+      <h2>Layout</h2>
+      <pre><code>Version | ChainType | ChainReferenceLength | ChainReference | AddressLength | Address
+ 2 bytes |  2 bytes  |        1 byte        |   variable     |    1 byte     | variable</code></pre>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>EVM value</th>
+        </tr>
+        <tr>
+          <td>Version</td>
+          <td><code>0x0001</code></td>
+        </tr>
+        <tr>
+          <td>ChainType</td>
+          <td><code>0x0000</code> (EVM, per CAIP-350 / CAIP-2 namespace)</td>
+        </tr>
+        <tr>
+          <td>ChainReferenceLength</td>
+          <td>byte length of the chain id (compute it)</td>
+        </tr>
+        <tr>
+          <td>ChainReference</td>
+          <td>chain id, minimal big-endian</td>
+        </tr>
+        <tr>
+          <td>AddressLength</td>
+          <td><code>0x14</code> (20)</td>
+        </tr>
+        <tr>
+          <td>Address</td>
+          <td>20-byte address</td>
+        </tr>
+      </table>
+      <p class="muted">
+        Rule: both ChainReferenceLength and AddressLength MUST NOT be zero at once. A zero
+        chain-reference length means a chain-agnostic address.
+      </p>
+
+      <h2>Verified fixtures</h2>
+      <pre><code>USDC on Base (8453 = 0x2105), LI.FI docs:
+0x0001 0000 02 2105 14 833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+
+USDC on Arbitrum (42161 = 0xA4B1), LI.FI quickstart:
+0x0001 0000 02 A4B1 14 af88d065e77c8cC2239327C5EDb3A432268e5831
+
+vitalik.eth on mainnet (1 = 0x01, ONE-byte ref), ERC-7930 spec:
+0x0001 0000 01 01 14 d8dA6BF26964aF9D7eEd9e03E53415D37aA96045</code></pre>
+
+      <h2>viem mapping</h2>
+      <table>
+        <tr>
+          <th>Step</th>
+          <th>viem</th>
+        </tr>
+        <tr>
+          <td>chain id -> minimal hex</td>
+          <td><code>toHex(8453)</code> = <code>0x2105</code></td>
+        </tr>
+        <tr>
+          <td>byte length</td>
+          <td><code>size("0x2105")</code> = <code>2</code></td>
+        </tr>
+        <tr>
+          <td>1-byte length field</td>
+          <td><code>toHex(len, { size: 1 })</code></td>
+        </tr>
+        <tr>
+          <td>join</td>
+          <td><code>concat([version, chainType, lenByte, ref, addrLenByte, address])</code></td>
+        </tr>
+        <tr>
+          <td>decode: slice by offsets</td>
+          <td><code>slice(hex, start, end)</code> (byte indices)</td>
+        </tr>
+        <tr>
+          <td>ref bytes -> chain id</td>
+          <td><code>hexToNumber(ref)</code></td>
+        </tr>
+        <tr>
+          <td>checksum address</td>
+          <td><code>getAddress(addrHex)</code></td>
+        </tr>
+      </table>
+
+      <h2>Sources</h2>
+      <ul class="muted">
+        <li>
+          <a href="https://eips.ethereum.org/EIPS/eip-7930">ERC-7930 spec</a> (layout, examples,
+          version-compat rules)
+        </li>
+        <li>
+          <a href="https://docs.li.fi/lifi-intents/intents-api/api-overview">LI.FI API overview</a>
+          (the Base fixture, where user/asset/receiver use these)
+        </li>
+        <li>
+          <a href="https://github.com/ChainAgnostic/CAIPs/pull/350">CAIP-350 PR</a> (the EVM
+          serialization profile ERC-7930 defers to)
+        </li>
+        <li>
+          <a href="https://ethereum-magicians.org/t/erc-7930-interoperable-addresses/23365"
+            >ERC-7930 discussion</a
+          >
+          (edge cases, rationale)
+        </li>
+        <li>
+          <a href="https://viem.sh/docs/utilities/toHex">viem toHex</a> ·
+          <a href="https://viem.sh/docs/utilities/concat">concat</a> ·
+          <a href="https://viem.sh/docs/utilities/getAddress">getAddress</a>
+        </li>
+      </ul>
+    </div>
+  </body>
+</html>

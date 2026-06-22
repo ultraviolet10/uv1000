@@ -33,6 +33,25 @@ memory for this API: it is weeks old and schemas churn.
 - [Master doc index (llms.txt)](https://docs.li.fi/llms.txt)
   Use for: resolving the exact page for a concept before teaching it.
 
+### Ethereum standards (EVM / protocol research)
+
+- [ERC-7930: Interoperable Addresses](https://eips.ethereum.org/EIPS/eip-7930)
+  Authoritative byte layout + worked examples (mainnet 1-byte ref, Solana, chain-agnostic). Use for: IC-3 encode/decode, and anywhere user/asset/receiver are built.
+- [ERC-7930 discussion (Ethereum Magicians)](https://ethereum-magicians.org/t/erc-7930-interoperable-addresses/23365)
+  Rationale + decoder edge cases (e.g. why ChainReferenceLength and AddressLength must not both be zero). Use for: IC-3 validation.
+- [CAIP-350: Cross-Chain Address Serialization (PR #350)](https://github.com/ChainAgnostic/CAIPs/pull/350)
+  The per-namespace profile ERC-7930 defers to; defines how the EVM chain reference + address are serialized. Use for: IC-3 the exact EVM rule.
+- [interopaddress.com](https://interopaddress.com)
+  Friendly hub for ERC-7930 + ERC-7828 with an interactive playground and SDK. Use for: sanity-checking encodings (IC-3).
+- [ERC-7828: Human-readable Interoperable Names](https://ethereum-magicians.org/t/erc-7828-chain-specific-addresses-using-ens/21930)
+  ENS/text layer atop 7930 (e.g. `addr@eip155:1#checksum`). Out of v0 scope; context for display.
+- [ERC-7683: Cross-Chain Intents](https://eips.ethereum.org/EIPS/eip-7683)
+  The intents standard the Open Intents Framework / LI.FI Intents align with: orders, solvers, payloads, interop addresses. Use for: IC-4/IC-5 mental model.
+- [ERC-7786: Cross-Chain Messaging Gateway](https://eips.ethereum.org/EIPS/eip-7786)
+  Another consumer of ERC-7930 + CAIP-350; useful cross-check on canonical-encoding handling. Context only.
+- [viem utilities](https://viem.sh/docs/utilities/toHex)
+  toHex, padHex, size, concat, slice, hexToNumber/hexToBigInt, getAddress (IC-3); keccak256, encodeAbiParameters (IC-4).
+
 ## Wisdom (Communities)
 
 - (To find.) LI.FI developer/community channels and the Open Intents Framework
@@ -40,12 +59,17 @@ memory for this API: it is weeks old and schemas churn.
 
 ## Gaps (resolve live when the issue is reached, then move up to Knowledge)
 
-- EIP-7930 interoperable address byte layout: exact spec/section (IC-3).
-- StandardOrder ABI tuple exact field order + types: partly covered by create-and-submit
-  above; pin the precise ABI tuple when starting IC-4.
-- Deterministic orderId hashing preimage (IC-4).
-- InputSettlerEscrow address + `open()` ABI + Open event signature: see architecture
-  overview; pin exact section for IC-8.
+- EIP-7930 byte layout: RESOLVED, see ERC-7930 spec + LI.FI api-overview above (IC-3).
+  Open sub-question: does LI.FI accept minimal-length chain references for 1-byte chains
+  (mainnet, Optimism), or expect a fixed width? Docs only show 2-byte examples; verify at IC-6.
+- StandardOrder ABI tuple: the LI.FI quickstart shows it as
+  `tuple(address user, uint256 nonce, uint256 originChainId, uint32 expires, uint32 fillDeadline,
+address inputOracle, uint256[] inputs, tuple(bytes32 oracle, bytes32 settler, uint256 chainId,
+bytes32 token, uint256 amount, bytes32 recipient, bytes call, bytes context)[] outputs)`.
+  Pin/confirm exact field order + types against create-and-submit when starting IC-4.
+- Deterministic orderId hashing preimage (IC-4): not yet pinned, resolve live at IC-4.
+- InputSettlerEscrow `open(bytes calldata order)` confirmed in quickstart; pin the deployed
+  settler address per chain (architecture overview) + the Open event signature for IC-8.
 - POST /quote/request exact-output request/response schema, failureHandling,
   validUntil, fillDeadline vs expires: see request-quote above; pin exact-output shape (IC-5, IC-6).
 - GET /orders/status response shape + lifecycle states (IC-6, IC-9).
