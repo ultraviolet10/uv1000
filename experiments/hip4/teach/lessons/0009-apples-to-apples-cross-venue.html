@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0009 · Apples to Apples</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#b43b6a; --accent-soft:#fbe9f0; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#82264a}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#1e1e1e;color:#e6e6e6;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:18px 0}
+  pre .c{color:#7c7c7c}pre b{color:#e89bbb;font-weight:600}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .triptych{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
+  @media(max-width:640px){.triptych{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:13.5px;border:1px solid var(--line);background:#fff}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+  .box .def{color:var(--muted);font-size:12.5px}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#e89bbb}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  .arc{font-family:var(--sans);font-size:13.5px;background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin:18px 0;color:#82264a}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0009 · Systems Design · Stage 3</p>
+  <h1>Apples to apples</h1>
+  <p class="sub">When you join two systems, the hard part isn't the JOIN. It's whether the columns mean the same thing.</p>
+  <div class="mission">Mission tie-in: a senior's value on a cross-system feature is catching that "volume"
+  on venue A and "volume" on venue B are different facts wearing one word — and deciding
+  whether to reconcile them, restrict the comparison, or disclose the gap. The SQL is easy;
+  the judgment is everything.</div>
+
+  <div class="callback">↩ <b>This is L0006 across a seam.</b> There, one table's <code>day_ntl_vlm</code> had a grain
+  (per <code>coin,day</code>) you had to respect before summing. Now three <em>different systems</em> each
+  have their own grain <em>and</em> their own definition of the metric. Same instinct — know what a
+  number means before you combine it — at a harder altitude.</div>
+
+  <h2>The trap: one word, three facts</h2>
+  <p class="lead">Stage 3 puts HIP-4 next to Polymarket and Kalshi. All three publish a number called
+  "volume." None of them is the same number.</p>
+  <div class="triptych">
+    <div class="box"><h4>HIP-4</h4>candle <code>v&times;close</code> approximation, <b>both YES+NO sides counted</b>,
+      USDH treated 1:1 USD. <span class="def">An estimate, double-sided.</span></div>
+    <div class="box"><h4>Polymarket</h4>USDC <b>actually matched</b> on-chain, per trade.
+      <span class="def">Real settled cash, single-sided.</span></div>
+    <div class="box"><h4>Kalshi</h4>contracts &times; price, <b>daily reported</b> notional.
+      <span class="def">Exchange-reported, its own grain.</span></div>
+  </div>
+  <p>Put these three in one chart and a naive reader concludes things the data does not support.
+  HIP-4's both-sides counting alone roughly <em>doubles</em> its number relative to Polymarket's
+  matched figure. An approximation sits beside a settled fact beside an exchange report. The
+  <code>UNION ALL</code> runs fine and lies fluently.</p>
+
+  <h2>Three honest responses (and one dishonest one)</h2>
+  <p>You almost never get to make cross-system metrics <em>identical</em>. So you pick a posture:</p>
+  <ul class="checklist">
+    <li><strong>Reconcile</strong> to the most comparable form you can (e.g. shares of a weekly total, where
+      each venue's units cancel in the ratio) — and name what still doesn't line up.</li>
+    <li><strong>Restrict</strong> to a sub-comparison that <em>is</em> fair — compare crypto-to-crypto, not
+      sports-heavy-total to politics-heavy-total. A narrower honest claim beats a broad false one.</li>
+    <li><strong>Disclose</strong> the residual mismatch as a feature, so the reader discounts deliberately.</li>
+  </ul>
+  <p>The dishonest one: <strong>fake precision</strong> — a single "HIP-4 = 0.7% of prediction-market
+  volume" with no caveat, as if the denominator were clean. It isn't, and a precise-looking
+  ratio over incomparable inputs is the silent lie from L0008 in numeric form.</p>
+
+  <h2>Why "share of the week" helps (and where it doesn't)</h2>
+  <p>A ratio is more comparable than a raw level: if every venue's "volume" is wrong by some
+  multiplier, the multiplier partly cancels when you look at <em>trend over time</em> within a
+  venue. What does <em>not</em> cancel: HIP-4's both-sides factor and the approximation. So the
+  honest deliverable is <strong>share-over-time, scoped to a fair category, with the caveat
+  stated</strong> — not a headline point-estimate of "X% of the market."</p>
+
+  <h2>The category twist</h2>
+  <p>Comparing venue <em>totals</em> measures category mix as much as venue size. HIP-4 is ~97%
+  sports right now (World Cup); Polymarket leans politics. So "HIP-4 is N% of total volume"
+  partly reports <em>which questions each venue happens to list</em>, not who is bigger. Slicing to
+  crypto-vs-crypto and sports-vs-sports removes that confound — at the cost of needing a category
+  on each side (and Polymarket ships none, so you derive it by keyword, and you disclose that too).</p>
+
+  <h2>Now you try it</h2>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="recon">
+      <p class="scenario"><b>1.</b> Three venues, three different definitions of "volume." Best move?</p>
+      <div class="opts"><button class="opt" data-v="recon">Reconcile to shares, disclose the gap</button><button class="opt" data-v="force">Force the others to one definition</button><button class="opt" data-v="sum">Sum all three into one figure</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="inflate">
+      <p class="scenario"><b>2.</b> HIP-4 counts BOTH sides; Polymarket counts matched cash once. Comparing raw totals does what?</p>
+      <div class="opts"><button class="opt" data-v="inflate">Inflates HIP-4 roughly two-fold</button><button class="opt" data-v="under">Understates HIP-4's real size</button><button class="opt" data-v="none">Nothing — totals are totals</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="mix">
+      <p class="scenario"><b>3.</b> HIP-4 is 97% sports; Polymarket leans politics. Comparing venue <em>totals</em> mostly measures what?</p>
+      <div class="opts"><button class="opt" data-v="mix">Category mix as much as venue size</button><button class="opt" data-v="size">Pure relative venue size</button><button class="opt" data-v="noth">Nothing measurable at all</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="caveat">
+      <p class="scenario"><b>4.</b> You cannot make the three definitions identical. Most honest thing to ship?</p>
+      <div class="opts"><button class="opt" data-v="caveat">Share-over-time plus a stated caveat</button><button class="opt" data-v="precise">One precise venue-share %, no caveat</button><button class="opt" data-v="drop">Drop the comparison entirely</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="arc"><b>Where this sits.</b> L0001 verify the contract · L0006 know the grain before you sum ·
+  L0008 present it honestly. L0009 is all three at once, across a system boundary: confirm what
+  each venue's number <em>means</em>, reconcile to the most comparable form, disclose the rest. That's
+  cross-system reconciliation — the senior skill the MISSION named for Stage 3.</div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Worth chewing on: "If shares cancel the unit mismatch, why not
+  just publish the headline 'HIP-4 = 0.7% of all prediction-market volume' and skip the caveat?"
+  (Because the both-sides factor and the approximation do <em>not</em> cancel in a cross-venue level,
+  only partly in a within-venue trend — and the 0.7% denominator mixes three incomparable
+  measures. The trend-of-share is defensible; the point-estimate headline is fake precision.)</div>
+
+  <p class="next"><strong>Primary source:</strong> Dune's reference build of this exact comparison —
+  <a href="https://dune.com/huskereth/prediction-markets-hyperliquid-hip-4-vs-polymarket">HIP-4 vs Polymarket</a>
+  — which reconciles the same way (HIP-4 USDH 1:1, Polymarket native USD, Kalshi reported
+  notional) and openly omits metrics it can't compare (unique traders). Read how it states its
+  caveats; that's the deliverable shape.</p>
+
+  <p class="foot">Cross-system metric reconciliation is the data-warehouse "conformed dimension /
+  conformed fact" problem (Kimball): a fact is only comparable across sources once its grain and
+  definition are conformed. Tables: Dune
+  <a href="https://docs.dune.com/data-catalog/curated/prediction-markets/overview">prediction-markets catalog</a>.
+  Terms in bold are in <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{recon:"Right. You rarely get identical definitions across systems, so reconcile to the most comparable form (shares, where unit multipliers partly cancel) and disclose what still doesn't line up. Honest and useful.",
+      force:"You can't force a candle-approximation to become matched USDC, or daily-reported to become per-trade. Pretending you did is the fake-precision lie. Reconcile + disclose instead.",
+      sum:"Summing three incomparable measures produces a number that means nothing — an estimate plus settled cash plus an exchange report. The UNION runs; the result lies."},
+   2:{inflate:"Right. HIP-4 counts YES and NO both, so its notional is ~2x a single-sided matched figure for the same economic activity. Compare raw and HIP-4 looks bigger than it is — disclose the both-sides factor.",
+      under:"Other way around — counting both sides makes HIP-4's number larger, not smaller, relative to single-sided matched volume.",
+      none:"It very much has an effect: both-sides vs single-sided is a ~2x systematic gap. 'Totals are totals' is exactly the trap."},
+   3:{mix:"Right. A venue total bakes in which questions that venue happens to list. HIP-4's sports-heavy total vs Polymarket's politics-heavy total compares mixes, not sizes. Slice by category to compare like for like.",
+      size:"Not pure size — the totals are dominated by each venue's category mix (sports vs politics). That confound is exactly why you slice to crypto-vs-crypto and sports-vs-sports.",
+      noth:"It does measure something — just not what you want. It measures size confounded with mix. The fix is to remove the confound by slicing, not to give up."},
+   4:{caveat:"Right. Trend-of-share within a fair category cancels most of the unit mismatch, and the stated caveat handles the rest. Honest, defensible, and still informative — the L0008 disclosure instinct applied to numbers.",
+      precise:"A precise single % over incomparable inputs is fake precision — the silent lie in numeric form. The denominator mixes an estimate, settled cash, and a report. Don't publish it bare.",
+      drop:"Dropping it is over-caution — the comparison IS informative once scoped and caveated. Refusing to ship a fair, disclosed version throws away real signal."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You held the unit mismatch in view across the whole comparison — that is cross-system reconciliation.':'Re-read "one word, three facts" — Q2 (both-sides) and Q4 (fake precision) are the load-bearing ones.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

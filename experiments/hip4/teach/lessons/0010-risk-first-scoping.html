@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>L0010 · Risk-First Scoping</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6168; --line:#e4e4e7; --bg:#fbfbfa;
+    --accent:#2f6f8f; --accent-soft:#e6f0f5; --good:#1f7a4d; --good-soft:#e9f6ef;
+    --bad:#b3261e; --bad-soft:#fdecea; --warn:#8a6d0b; --warn-soft:#fbf4dc;
+    --code-bg:#f4f4f2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 120px}
+  .kicker{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 14px}
+  h1{font-size:38px;line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .sub{font-family:var(--sans);color:var(--muted);font-size:16px;margin:0 0 8px}
+  .mission{font-family:var(--sans);font-size:14px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:24px 0 0;color:#1f4d63}
+  .callback{font-family:var(--sans);font-size:13.5px;background:#f3f4f6;border:1px dashed #c9ccd1;padding:11px 15px;border-radius:9px;margin:22px 0;color:var(--muted)}
+  .callback b{color:var(--ink)}
+  h2{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:50px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:22px;margin:32px 0 4px;letter-spacing:-.01em}
+  p{margin:14px 0}.lead{font-size:21px;line-height:1.55}
+  code{font-family:var(--mono);font-size:.82em;background:var(--code-bg);padding:2px 6px;border-radius:5px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0;background:#fff}
+  .axis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:640px){.axis{grid-template-columns:1fr}}
+  .box{border-radius:10px;padding:15px 17px;font-family:var(--sans);font-size:14px}
+  .box h4{margin:0 0 7px;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  .die{background:var(--bad-soft);border:1px solid #f4c8c4}.die h4{color:var(--bad)}
+  .degrade{background:var(--good-soft);border:1px solid #bfe6d0}.degrade h4{color:var(--good)}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .checklist{font-family:var(--sans);font-size:15.5px;list-style:none;padding-left:0}
+  .checklist li{padding-left:30px;position:relative;margin:13px 0}
+  .checklist li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .quiz{font-family:var(--sans)}
+  .q{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;background:#fff}
+  .q .scenario{font-size:15.5px;margin:0 0 14px}.q .scenario b{color:var(--accent)}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{flex:1;min-width:120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:11px 12px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.12s;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .fb{font-size:14px;margin-top:13px;padding:12px 14px;border-radius:9px;display:none;line-height:1.55}
+  .fb.show{display:block}.fb.ok{background:var(--good-soft);color:#185c3a}.fb.no{background:var(--warn-soft);color:#6f560a}
+  .score{font-family:var(--sans);font-weight:700;font-size:15px;margin-top:18px;text-align:center;color:var(--muted)}
+  .ask{font-family:var(--sans);font-size:15px;background:#1e1e1e;color:#eee;border-radius:12px;padding:18px 22px;margin:40px 0 0}
+  .ask b{color:#86c5e0}
+  .next{font-family:var(--sans);font-size:14.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--accent)}.foot{font-family:var(--sans);font-size:12.5px;color:#9a9a9a;margin-top:46px}
+  .arc{font-family:var(--sans);font-size:13.5px;background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin:18px 0;color:#1f4d63}
+  @media print{body{background:#fff;font-size:12pt}.wrap{padding:0}.opt{cursor:default}.ask{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lesson 0010 · Planning &amp; Scoping · Stage 3</p>
+  <h1>Risk-first scoping</h1>
+  <p class="sub">The cheapest stage to build is the one your research deletes.</p>
+  <div class="mission">Mission tie-in: this is the planning skill the MISSION put first — decompose an
+  ambiguous build by <em>risk</em>, resolve the plan-invalidating unknown earliest and cheapest, and
+  be willing to throw away the plan when a cheap check says you can. You did this live this
+  session; this lesson names what you did so it sticks.</div>
+
+  <div class="callback">↩ <b>You just ran this.</b> Handed Stage 3 with a three-option ingestion plan
+  (self-ingest APIs / fork tables / seed CSV), you asked: <em>should we first research what
+  Polymarket/Kalshi data already exists on Dune?</em> That question — not any of the three build
+  options — was the right first move. This lesson is the post-mortem of your own instinct.</div>
+
+  <h2>What "risk-first" actually means</h2>
+  <p class="lead">Not "do the scary work first" for its own sake. It means: find the assumption that, if
+  wrong, <strong>invalidates the whole plan</strong>, and buy certainty on it before you build anything
+  that depends on it.</p>
+  <p>In Stage 3 the plan's whole shape assumed: <em>"we must ingest Polymarket/Kalshi volume
+  ourselves."</em> Every one of the three options inherited that assumption. So the load-bearing
+  unknown wasn't "which ingestion option is best" — it was <strong>"is the ingestion assumption even
+  true?"</strong> A ten-minute search answered it: Dune already curates those tables. The assumption
+  was false, and the entire ingestion stage (<code>pk_ingest.py</code>, two new API contracts,
+  a seed CSV) evaporated.</p>
+
+  <div class="axis">
+    <div class="box die"><h4>Convenience-first (the trap)</h4>
+      Pick the "simplest" option (seed CSV), start building. You ship something — built on the
+      unexamined assumption that you needed to ingest at all. Weeks later you discover the curated
+      tables and throw the work away.</div>
+    <div class="box degrade"><h4>Risk-first (what you did)</h4>
+      Name the load-bearing assumption ("we must self-ingest"). Spend ten minutes refuting it before
+      committing. It's false → delete the stage. The cheapest code is the code you proved you didn't
+      need to write.</div>
+  </div>
+
+  <h2>Why order by risk, not by the handoff</h2>
+  <p>The handoff listed the data-source decision first and the comparability problem second. Listed
+  order is <em>narrative</em> order, not <em>risk</em> order. A senior reads a plan and silently re-sorts it:
+  what here could make the rest of the plan wrong? Resolve that first, because every hour spent
+  downstream of a false assumption is an hour you may have to throw away. Sequencing by risk
+  minimizes <strong>expected wasted work</strong>.</p>
+
+  <h2>This is verify-don't-assume, one level up</h2>
+  <p>L0001 taught: verify an external contract (the API's real response) before coding to it.
+  L0010 is the same reflex applied to <em>scoping</em>: verify what data/tools <em>exist</em> before
+  committing to a plan that assumes they don't. Same move — refuse to build on an unchecked
+  belief — but now it reshapes the whole stage, not one parser.</p>
+
+  <h2>The discipline</h2>
+  <ul class="checklist">
+    <li><strong>Find the load-bearing assumption.</strong> The one that, if false, makes the plan wrong — not the hardest task, the most <em>invalidating</em> one.</li>
+    <li><strong>Buy certainty cheaply, first.</strong> A search, a curl, a schema peek — before any code that depends on the answer.</li>
+    <li><strong>Re-sort the handoff by risk.</strong> Listed order is narrative, not priority. Resolve the invalidator first.</li>
+    <li><strong>Be glad to delete a stage.</strong> The best outcome of scoping is often less to build, not more.</li>
+  </ul>
+
+  <h2>Now you try it</h2>
+  <div class="quiz" id="quiz">
+    <div class="q" data-correct="verify">
+      <p class="scenario"><b>1.</b> You're handed Stage 3 with a three-option ingestion plan. First action?</p>
+      <div class="opts"><button class="opt" data-v="verify">Check what data already exists</button><button class="opt" data-v="simple">Start the simplest option now</button><button class="opt" data-v="live">Build the most live option now</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="invalid">
+      <p class="scenario"><b>2.</b> "Risk-first" means resolve which thing earliest?</p>
+      <div class="opts"><button class="opt" data-v="invalid">The plan-invalidating unknown first</button><button class="opt" data-v="hard">Whatever task is hardest first</button><button class="opt" data-v="fun">Whatever looks most fun first</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="delete">
+      <p class="scenario"><b>3.</b> Research revealed curated tables, erasing <code>pk_ingest.py</code>. The lesson is:</p>
+      <div class="opts"><button class="opt" data-v="delete">Cheapest stage is one research deletes</button><button class="opt" data-v="less">Always just build the least code</button><button class="opt" data-v="distrust">Never trust a handoff document</button></div><div class="fb"></div>
+    </div>
+    <div class="q" data-correct="confirm">
+      <p class="scenario"><b>4.</b> Stage 4 says "build a fills indexer for authoritative volume." Risk-first first move?</p>
+      <div class="opts"><button class="opt" data-v="confirm">Confirm the fills data is obtainable</button><button class="opt" data-v="schema">Design the indexer schema first</button><button class="opt" data-v="poller">Start writing the poller first</button></div><div class="fb"></div>
+    </div>
+    <div class="score" id="score">Answer all four to see your read.</div>
+  </div>
+
+  <div class="arc"><b>Arc note.</b> L0001 (your first lesson, scored 1/4) was reading a spec critically —
+  the same skill, untrained. L0010 is that skill at full strength, reshaping a whole stage before
+  a line was written, unprompted. The loop from "trust the doc" to "refute the doc's load-bearing
+  assumption in ten minutes" is the planning muscle the MISSION set out to build.</div>
+
+  <div class="ask">💬 <b>Ask me anything.</b> Worth chewing on: "Doesn't researching first just slow every
+  task down?" (No — you time-box the check to the <em>invalidating</em> assumptions, not every detail.
+  The skill is picking <em>which</em> unknowns are load-bearing. Verifying that the API returns an
+  expiry field: cheap and worth it. Verifying the exact byte layout before writing any code: that's
+  analysis paralysis. Risk-first is triage, not exhaustive due diligence.)</div>
+
+  <p class="next"><strong>Primary source:</strong> the "spec-as-hypothesis" reflex generalized to planning —
+  see <a href="https://martinfowler.com/articles/practical-test-pyramid.html">Fowler on contracts</a>
+  and <a href="https://www.hyrumslaw.com/">Hyrum's Law</a> (the real behaviour, not the doc, is the
+  contract). For Stage 4, the open <code>open_interest</code> source gap in <code>RESOURCES.md</code>
+  is your next load-bearing unknown to refute or confirm before building.</p>
+
+  <p class="foot">Risk-first sequencing is the spine of spiral/iterative planning (Boehm): attack the
+  highest-risk items in the earliest, cheapest iterations. Terms in bold are in
+  <code>../GLOSSARY.md</code>.</p>
+</div>
+<script>
+  var EXPL={
+   1:{verify:"Right — and what you actually did. All three options shared the assumption that you must self-ingest. The first move is to test that assumption (what data exists?), not to pick among options that all inherit it.",
+      simple:"Starting the simplest build still assumes you need to build at all. That's the unexamined assumption — and it was false. Check first; you'd have thrown the seed CSV away.",
+      live:"Most-live-first commits hardest to the unverified assumption. If the curated tables exist (they do), every line of API-ingestion code is wasted. Refute the assumption before building on it."},
+   2:{invalid:"Right. Risk-first targets the assumption that would make the plan wrong, not the task that's merely difficult. Resolve the invalidator early so you don't build hours of work downstream of a false premise.",
+      hard:"Hardest isn't the criterion — most-invalidating is. A hard task that can't break the plan can wait; an easy assumption that can break it must go first.",
+      fun:"Fun is never the criterion. The thing to front-load is the unknown whose answer could invalidate everything downstream of it."},
+   3:{delete:"Right. The best scoping outcome is often LESS to build. A cheap check that deletes a whole stage (pk_ingest.py + two API contracts) beats any amount of clever implementation of that stage.",
+      less:"Close but too absolute — sometimes you must build a lot. The point isn't 'always less code,' it's 'don't build what a cheap check proves unnecessary.'",
+      distrust:"Not distrust — re-sort. The handoff was useful; you just re-ordered it by risk and tested its load-bearing assumption. Treat docs as hypotheses, not enemies."},
+   4:{confirm:"Right. Transfer of the skill: before designing or coding the indexer, confirm fills data is actually obtainable for #N coins (RESOURCES.md already flags open_interest as having NO known source — same class of unknown). Refute or confirm the premise first.",
+      schema:"Designing the schema first assumes the data exists to fill it. RESOURCES.md already warns some HIP-4 facts have no source. Confirm obtainability before designing around it.",
+      poller:"Writing the poller commits maximally to the unverified premise that fills are obtainable. That's the convenience-first trap again — confirm the data source exists first."}
+  };
+  var qs=[].slice.call(document.querySelectorAll('.q')),answered=0,right=0;
+  qs.forEach(function(q,i){var correct=q.getAttribute('data-correct'),fb=q.querySelector('.fb');
+   q.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){
+    if(q.dataset.done)return;q.dataset.done="1";answered++;var pick=btn.getAttribute('data-v'),ok=pick===correct;
+    if(ok){right++;btn.classList.add('correct');}else{btn.classList.add('wrong');q.querySelector('[data-v="'+correct+'"]').classList.add('correct');}
+    fb.className='fb show '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ ')+EXPL[i+1][pick];
+    var s=document.getElementById('score');
+    if(answered===qs.length){s.textContent='You read '+right+'/'+qs.length+' the way a senior would. '+(right>=3?'You can name the load-bearing assumption and front-load the check — that is risk-first scoping, and you ran it for real today.':'Re-read "what risk-first actually means" — it is the invalidating unknown, not the hardest task.');}
+    else{s.textContent=answered+'/'+qs.length+' answered.';}
+   });});
+  });
+</script>
+</body>
+</html>

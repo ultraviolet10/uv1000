@@ -36,6 +36,25 @@ re-stressed at altitude), and cross-system tradeoffs (reconciling two sources wh
 grains/definitions disagree). Consider shifting from quizzing toward reviewing the
 learner's own plans. See learning-records/0006..0008.
 
+### Stage 3 (comparative — risk-first + cross-system)
+
+- [x] L0010 — risk-first scoping. **DEMONSTRATED LIVE before any quiz**: handed a
+  3-option ingestion plan, the learner proactively asked to research existing
+  Dune Polymarket/Kalshi tables first. That refuted the plan's load-bearing
+  assumption ("we must self-ingest") and deleted the whole ingestion stage. This
+  is L0001's original weak area now at full strength, unprompted. Record 0009.
+  Lesson authored as reinforcement + a Stage-4 transfer beat.
+- [ ] L0009 — apples-to-apples / cross-system reconciliation (3 volume defs).
+  Lesson authored + opened; quiz not yet taken. Write record AFTER engagement.
+
+NOTE on numbering: records are sequential and reference lessons by Lxxxx label;
+they no longer map 1:1 to lesson numbers (record 0009 covers lesson L0010, because
+risk-first was demonstrated first chronologically). The apples-to-apples record
+will be the next one written, covering L0009.
+
+The plan-review posture worked: the learner named the risk-ordering and the
+verify-the-contract move themselves. Continue reviewing their plans over quizzing.
+
 ## Open teaching threads
 
 - L0003 idempotency decision: RESOLVED — chose Option B (append + poller-side guard).

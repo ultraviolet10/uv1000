@@ -20,6 +20,18 @@
 - [The Twelve-Factor App — Config](https://12factor.net/config)
   Why secrets/config live in the environment, never in code. Use for: Stage 0 env
   handling.
+- [Dune — Prediction Markets curated catalog](https://docs.dune.com/data-catalog/curated/prediction-markets/overview)
+  First-party curated Polymarket (`polymarket_polygon.*`) + Kalshi (`kalshi.*`)
+  tables, Dune-maintained, ~24h refresh. Use for: Stage 3 cross-venue volume
+  WITHOUT self-ingesting. Caveat: column names verified only in the Dune query
+  editor (the SPA hides SQL); treat doc names as candidates.
+- [Dune dashboard — HIP-4 vs Polymarket (huskereth)](https://dune.com/huskereth/prediction-markets-hyperliquid-hip-4-vs-polymarket)
+  Reference build of our exact comparison. Reconciles volume (HIP-4 USDH 1:1,
+  Polymarket native USD, Kalshi reported notional) and openly omits what it can't
+  compare (unique traders). Use for: the L0009 apples-to-apples deliverable shape.
+- [Kimball — conformed dimensions/facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/)
+  The warehouse name for cross-system reconciliation: a fact is comparable across
+  sources only once grain + definition are conformed. Use for: L0009.
 
 ## Wisdom (Communities)
 

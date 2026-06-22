@@ -8,11 +8,6 @@ connect to live dApps and approve transactions — letting Hermes act as the
 wallet (like MetaMask) for headless dApp testing, with every connect/sign/send
 gated behind an explicit approval queue.
 
-It is the MCP rebuild of
-[`pi-playwright-extension`](https://github.com/SamuelLHuber/pi-playwright-extension):
-the browser + wallet code (incl. the `viem` wallet) is reused; only the host glue
-is replaced by a thin MCP surface.
-
 ## What it provides
 
 A persistent browser session exposed as **19 `browser_*` tools** and an injected
@@ -23,15 +18,38 @@ engine-agnostic (Chromium and Firefox; WebKit best-effort).
 ## Install for Hermes
 
 This package lives in the **uv1000** monorepo as `@exp-hermes-browser-wallet/core`.
+
+| Need               | Why                                                                           |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Hermes             | the MCP host that launches + drives the server                                |
+| Node ≥ 22.5 + pnpm | runs the build and the server                                                 |
+| Playwright browser | `playwright install chromium` (and/or `firefox`) — no browser MCP avoids this |
+| Foundry / `anvil`  | only for a local chain; testnets/mainnet use `WALLET_RPC_URL` instead         |
+
 Build it once to a self-contained `dist/server.mjs` that runs under plain `node`:
 
 ```sh
 pnpm install
 pnpm --filter '@exp-hermes-browser-wallet/*' run build   # -> dist/server.mjs (executable)
-pnpm exec playwright install chromium                     # one-time; required (no browser MCP avoids this)
+pnpm exec playwright install chromium                     # one-time; required
 ```
 
-Then point Hermes `config.yaml` at the built server:
+Register it with the **`hermes mcp` CLI** (the `--args` flag must be **last**; registration prompts
+`Enable all 26 tools? Y`):
+
+```sh
+hermes mcp add hermes-browser-wallet \
+  --command node \
+  --env BROWSER_ENGINE=chromium BROWSER_HEADLESS=false WALLET_DEFAULT_CHAIN=foundry \
+  --args "$(pwd)/dist/server.mjs"
+
+hermes mcp test hermes-browser-wallet   # connect + list tools (health check)
+```
+
+The `hermes mcp` family: `add` (register), `list` (servers + enabled tools), `test` (connect health
+check), `configure` (toggle exposed tools), `rm` (remove).
+
+**Or register declaratively** by pointing Hermes `config.yaml` at the built server:
 
 ```yaml
 mcp_servers:
@@ -46,6 +64,10 @@ mcp_servers:
       # WALLET_RPC_URL: https://eth-sepolia.g.alchemy.com/v2/KEY  # your node, for testnet/mainnet
     timeout: 120
 ```
+
+**After you change the code:** re-run the build (Hermes points at `dist/server.mjs`), then start a
+**fresh** Hermes session so it re-launches the server. Env vars are fixed at registration time via
+`--env` — re-run `hermes mcp add` to change them.
 
 **Dev alternative (no build):** point `command: node, args: ["--import=tsx",
 ".../src/server.ts"]` to run the raw TypeScript through `tsx`.
@@ -109,6 +131,16 @@ that only reads the legacy `window.ethereum` is the one case needing a tweak.)
 
 > A reproducible version of this exact flow runs in CI against the bundled
 > `test/fixtures/dapp.html` — see [Verification](#verification).
+
+### Approvals: two layers
+
+Two distinct approval gates apply, do not confuse them:
+
+- **Hermes `approvals.mode: manual`** — Hermes asks **you** before it makes each MCP tool call.
+- **`wallet_approve`** — the **agent** approving the dApp's request (connect/sign/send) inside the wallet.
+
+For a scripted, hands-off run use one-shot mode: `hermes -z "<prompt>" --yolo` auto-approves the tool
+calls (the agent still goes through `wallet_pending` → `wallet_approve` for the dApp requests).
 
 ## Testing your own dApp with a Hermes agent
 
@@ -288,6 +320,31 @@ pnpm exec playwright install chromium firefox
 TEST_BROWSER=chromium pnpm --filter '@exp-hermes-browser-wallet/*' run test:e2e
 ```
 
+**Quickstart against the bundled fixture (no dApp of your own).** Start a local chain and serve the
+fixture, then drive it from a fresh `hermes chat` session:
+
+```sh
+anvil                                                       # local node on :8545 (the "foundry" chain)
+( cd test/fixtures && python3 -m http.server 8899 --bind 127.0.0.1 )
+```
+
+Paste into Hermes:
+
+```text
+Use the hermes-browser-wallet MCP tools against local anvil. In order:
+1. wallet_enable with chain "foundry"
+2. wallet_import the key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+3. browser_navigate to http://127.0.0.1:8899/dapp.html
+4. browser_click "#connect", then wallet_pending and wallet_approve (eth_requestAccounts)
+5. browser_click "#sign", then wallet_pending and wallet_approve (personal_sign)
+6. browser_click "#signTyped", then wallet_pending and wallet_approve (eth_signTypedData_v4)
+7. browser_click "#send", then wallet_pending and wallet_approve (eth_sendTransaction)
+8. browser_evaluate document.getElementById("out").dataset and report account, sig, typedSig, hash.
+```
+
+**Success:** a real `0x…` account, two signatures, a typed-data signature, and a 64-char tx hash mined
+on anvil.
+
 - `test/mcp-stdio.test.ts` — spawns the server over real stdio with the MCP SDK
   client (the exact Hermes contract) and exercises `tools/list` + `tools/call`.
 - `test/hermes-e2e.test.ts` — drives connect / `personal_sign` / `eth_signTypedData_v4`
@@ -297,6 +354,17 @@ TEST_BROWSER=chromium pnpm --filter '@exp-hermes-browser-wallet/*' run test:e2e
   the Hermes path, proven end to end.
 - `pnpm --filter '@exp-hermes-browser-wallet/*' run demo` — a narrated, **headful**
   run of the same flow you can watch (connect → approve → send on anvil).
+
+## Troubleshooting
+
+| Symptom                                     | Cause / fix                                                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `connectError: no provider discovered`      | Navigated before enabling. Call `wallet_enable` first, or re-`browser_navigate` to reload.                             |
+| Live site (e.g. Uniswap) won't load/connect | Cloudflare blocks **headless** automation on production sites. Run **headed** (`BROWSER_HEADLESS=false`); not CI-able. |
+| `browser executable doesn't exist`          | `pnpm exec playwright install chromium` (or `firefox`).                                                                |
+| Tools missing in a chat                     | Start a **new** Hermes session after `hermes mcp add` / after a rebuild.                                               |
+| Hermes keeps asking to approve each tool    | Expected with `approvals.mode: manual`. Use `hermes -z … --yolo` for hands-off.                                        |
+| Garbled output if you script the server     | **Never parse stdout** — it is the MCP channel. Logs go to stderr.                                                     |
 
 ## Known limitations
 

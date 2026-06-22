@@ -50,6 +50,28 @@ aggregate matches what the metric means. Skipping this is how a SUM silently
 double-counts (the ~288× `day_ntl_vlm` trap).
 _Avoid_: just-SUM-it
 
+**Cross-system reconciliation**:
+Making a metric comparable across two+ systems that each define and grain it
+differently, _before_ combining them. The three venues' "volume" (HIP-4 candle
+`v×close` both-sides, Polymarket matched USDC, Kalshi reported notional) are one
+word for three facts. Reconcile to the most comparable form (shares/trend),
+restrict to a fair sub-comparison, and disclose the residual gap.
+_Avoid_: just-JOIN-them, "volume is volume"
+
+**Fake precision**:
+A precise-looking figure computed over incomparable or approximate inputs, shown
+without the caveat that would let a reader discount it. A single "0.7% of
+prediction-market volume" over three mismatched denominators is the silent lie
+(L0008) in numeric form.
+_Avoid_: the bare point-estimate
+
+**Load-bearing assumption**:
+The belief a plan rests on such that, if it's false, the plan is wrong. Risk-first
+scoping front-loads a cheap check of _this_, not of the hardest task. Stage 3's
+was "we must self-ingest Kalshi/Polymarket" — refuted in minutes (Dune curates
+them), deleting a whole stage.
+_Avoid_: "the riskiest part" (vague), the hardest task
+
 ## Data-pipeline plumbing
 
 **Source**:

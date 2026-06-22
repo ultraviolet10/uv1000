@@ -48,11 +48,43 @@ Run each. Confirm the numbers look sane (t1 `lifetime_notional` ~= **$1.42M**, N
   small **table**: `class`, `markets`, `notional_share` (format share as %). This is
   the panel that makes the >80%-crypto claim checkable.
 
+### t4 cross-venue (Stage 3)
+
+New saved query from `queries/t4_cross_venue.sql`, named `hip4 t4 cross-venue`.
+
+**Before trusting it:** the Polymarket/Kalshi table + column names in the SQL are
+doc-derived candidates, NOT verified against the live schema. Open each venue CTE
+alone first (`SELECT * FROM poly_by_cat`, etc.) and confirm it returns rows; if a
+leg is empty, fix the table/column name (a vanished leg is the only symptom -- it
+fails silently, L0006 family). Tune the Polymarket keyword lists + the Kalshi
+category mapping to the real category values. Record the confirmed names in
+`logs/stage3.md`.
+
+Columns: `week, venue, scope, notional_usd, venue_share`. `scope IN ('total',
+'crypto', 'sports')`. Sanity check: within each `(week, scope)`, `venue_share`
+sums to ~1.0; and HIP-4 `scope='total'` weekly `notional_usd` must match t2's
+weekly numbers (same dedupe -> same totals).
+
+t4 reads the curated venue tables **live** (Dune maintains `polymarket_polygon.*`
++ `kalshi.*`), so no ingestion runs for Stage 3. The `pk_volumes` table is
+**reserved, intentionally empty**: populate it only if live per-trade Polymarket
+scans get credit-expensive, by materializing weekly `(week, venue, category)`
+aggregates there and joining instead (L0007 materialize-when -- not justified yet
+at one consumer).
+
+-> Three **100%-stacked bar** charts off this one query (reuse, L0007), each with
+a query-level filter on `scope`: x=`week`, y=`venue_share` (format %), stacked by
+`venue`:
+- **scope=total** -- overall venue share (the "~0.7%" framing, now sourced).
+- **scope=crypto** -- the like-for-like cut that tests the options-product claim.
+- **scope=sports** -- HIP-4's current World-Cup-driven growth vs incumbents.
+
 ## 3. Assemble the dashboard (panel order)
 
 1. **Tier 1 KPI row** -- the four counters across the top.
 2. **Tier 2 growth** -- weekly notional bars + WoW line beneath.
 3. **Tier 3 composition** -- class bar/pie + share table.
+4. **Tier 4 cross-venue** -- the three share bars (total, crypto, sports).
 
 ## 4. Three text widgets (the narrative the spec requires)
 
@@ -79,8 +111,15 @@ Run each. Confirm the numbers look sane (t1 `lifetime_notional` ~= **$1.42M**, N
      `other` is an honest unclassified bucket.
    - **No canonical-vs-builder split**: `deploy_type`/`deployer` are not served by the
      HL API, so that panel is deliberately omitted rather than shown empty.
-   - **Not yet present**: Kalshi/Polymarket comparison (Stage 3) and authoritative
-     fills-based volume (Stage 4).
+   - **Cross-venue volume is not apples-to-apples** (Tier 4). The three venues define
+     "volume" differently: HIP-4 = candle `v x close` approximation, **both YES+NO
+     sides counted**, USDH treated 1:1 USD; Polymarket = USDC **actually matched**
+     (single-sided), from Dune's curated `polymarket_polygon.market_trades`; Kalshi =
+     contracts x price **daily reported** notional, from Dune's curated `kalshi.*`.
+     The Tier 4 chart shows **order-of-magnitude share over time, not a precise
+     ratio**. Polymarket/Kalshi categories for the crypto/sports cuts are
+     **keyword-derived** (Polymarket ships no category column).
+   - **Not yet present**: authoritative fills-based volume (Stage 4).
 
 ## 5. Publish
 
