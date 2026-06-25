@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reference · StandardOrder &amp; orderId</title>
+    <style>
+      :root {
+        --ink: #1a1a1a;
+        --paper: #fff;
+        --muted: #6b6657;
+        --rule: #e3ded1;
+        --accent: #7a4a1f;
+        --code-bg: #f4f1e8;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Palatino Linotype", serif;
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        margin: 0 0 0.2rem;
+      }
+      .kicker {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 1.8rem 0 0.4rem;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.25rem;
+      }
+      code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.85em;
+        background: var(--code-bg);
+        padding: 0.08em 0.3em;
+        border-radius: 3px;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        font-size: 0.76rem;
+        line-height: 1.45;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.85rem;
+        margin: 0.5rem 0;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--rule);
+        padding: 0.4rem 0.5rem;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="kicker">Reference &nbsp;·&nbsp; quick recall</div>
+      <h1>StandardOrder &amp; orderId</h1>
+      <p class="muted">
+        Companion to <a href="./../lessons/0003-standardorder-and-orderid.html">Lesson 0003</a>.
+      </p>
+
+      <h2>StandardOrder</h2>
+      <pre><code>user: address          nonce: uint256        originChainId: uint256
+expires: uint32        fillDeadline: uint32  inputOracle: address
+inputs: [tokenId, amount][]   (tokenId = address as uint256)
+outputs: MandateOutput[]</code></pre>
+      <p class="muted">
+        Rule: <code>fillDeadline &lt; expires</code>. <code>user</code> is also the refund
+        recipient.
+      </p>
+
+      <h2>MandateOutput</h2>
+      <pre><code>oracle: bytes32   settler: bytes32   chainId: uint256   token: bytes32
+amount: uint256   recipient: bytes32   call: bytes   context: bytes</code></pre>
+      <p class="muted">
+        oracle/settler/token/recipient are <strong>bytes32</strong> (zero-padded addresses).
+        <code>call="0x"</code> = no callback; <code>context="0x"</code> = limit order (no auction).
+      </p>
+
+      <h2>open() tuple (ABI)</h2>
+      <pre><code>tuple(address user, uint256 nonce, uint256 originChainId, uint32 expires,
+      uint32 fillDeadline, address inputOracle, uint256[] inputs,
+      tuple(bytes32 oracle, bytes32 settler, uint256 chainId, bytes32 token,
+            uint256 amount, bytes32 recipient, bytes call, bytes context)[] outputs)</code></pre>
+
+      <h2>orderId (precomputable)</h2>
+      <pre><code>keccak256(encodePacked(
+  block.chainid,        // origin chain id
+  settler,              // InputSettlerEscrow address
+  user, nonce, expires, fillDeadline, inputOracle,
+  keccak256(encodePacked(inputs)),   // inputs hashed
+  abiEncode(outputs)                 // outputs ABI-encoded, then packed in
+))</code></pre>
+      <ul>
+        <li>
+          Outer = <strong>packed</strong>; inputs hashed separately; outputs =
+          <strong>abi.encode</strong> (not packed).
+        </li>
+        <li>
+          Binds chain + settler. <code>originChainId</code> field is NOT in the hash (uses
+          <code>block.chainid</code>).
+        </li>
+        <li>
+          Precompute off-chain → <code>/orders/status?onChainOrderId=</code> → idempotent recovery.
+        </li>
+      </ul>
+
+      <h2>Open question</h2>
+      <p class="muted">
+        <code>inputs</code>: struct/tuple say <code>uint256[]</code>, TS type + quickstart say
+        <code>[bigint,bigint][]</code> (<code>uint256[2][]</code>). Resolve live before encoding; it
+        affects the orderId.
+      </p>
+
+      <h2>viem</h2>
+      <p class="muted">
+        <code>encodeAbiParameters</code> (tuple), <code>encodePacked</code> (preimage + inputs),
+        <code>keccak256</code> (hash), <code>decodeAbiParameters</code> (round-trip test).
+      </p>
+
+      <h2>Sources</h2>
+      <ul class="muted">
+        <li>
+          <a href="https://docs.li.fi/lifi-intents/intents-api/track-status">track-status</a>
+          (orderIdentifier algorithm + on-chain events)
+        </li>
+        <li>
+          <a href="https://docs.li.fi/lifi-intents/intents-api/create-and-submit"
+            >create-and-submit</a
+          >
+          (TS types, field table)
+        </li>
+        <li>
+          <a href="https://docs.li.fi/lifi-intents/architecture/settlement">settlement</a> (Solidity
+          struct)
+        </li>
+        <li>
+          <a href="https://docs.li.fi/lifi-intents/quickstart">quickstart</a> (open() tuple +
+          example order)
+        </li>
+        <li>
+          <a href="https://viem.sh/docs/abi/encodeAbiParameters">encodeAbiParameters</a> ·
+          <a href="https://viem.sh/docs/abi/encodePacked">encodePacked</a> ·
+          <a href="https://viem.sh/docs/utilities/keccak256">keccak256</a>
+        </li>
+      </ul>
+    </div>
+  </body>
+</html>

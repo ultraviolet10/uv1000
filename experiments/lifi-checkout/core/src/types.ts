@@ -41,3 +41,25 @@ export function parseTokenAmount(human: string, decimals: number): TokenAmount {
 export function formatTokenAmount(a: TokenAmount): string {
   return formatUnits(a.raw, a.decimals);
 }
+
+export type StandardOrder = {
+  user: Address; // owner of inputs; refund recipient if unfilled
+  nonce: bigint; // unique per order
+  originChainId: bigint; // chain the intent originates on
+  expires: number; // uint32 unix; after this, refundable
+  fillDeadline: number; // uint32 unix; solver cutoff. MUST be < expires
+  inputOracle: Address; // oracle on origin chain; matches outputs[].oracle
+  inputs: [bigint, bigint][]; // [tokenId (address as uint256), amount] pairs
+  outputs: MandateOutput[];
+};
+
+export type MandateOutput = {
+  oracle: Hex; // bytes32 (zero-padded address)
+  settler: Hex; // bytes32
+  chainId: bigint;
+  token: Hex; // bytes32
+  amount: bigint;
+  recipient: Hex; // bytes32
+  call: Hex; // bytes (0x = none)
+  context: Hex; // bytes (0x = limit order, no auction)
+};

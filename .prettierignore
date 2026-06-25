@@ -2,3 +2,9 @@
 # its own .py via ruff, and its teach/ HTML + .md are hand-authored. Keep the JS
 # formatter out of it. Future TS experiments are NOT excluded and will be formatted.
 experiments/hip4/
+
+# Every experiment's teach/ workspace is hand-authored docs (Tufte-style HTML lessons,
+# reference sheets, MD learning records), not source. Keep the JS formatter out of them
+# (oxfmt's HTML parser also chokes on some lesson markup). Source under core/, web/, etc.
+# is still formatted.
+experiments/*/teach/

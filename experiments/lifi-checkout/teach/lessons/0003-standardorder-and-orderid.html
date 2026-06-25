@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lesson 0003 · StandardOrder &amp; Deterministic orderId</title>
+<style>
+  :root { --ink:#1a1a1a; --paper:#fdfcf9; --muted:#6b6657; --rule:#e3ded1; --accent:#7a4a1f; --code-bg:#f4f1e8; --good:#2f6b34; --bad:#9b2c2c; }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:47rem; margin:0 auto; padding:4rem 1.5rem 6rem; }
+  .kicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size:2.15rem; line-height:1.1; margin:.4rem 0 .2rem; font-weight:600; }
+  h2 { font-size:1.35rem; margin:2.6rem 0 .6rem; font-weight:600; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  h3 { font-size:1.05rem; margin:1.6rem 0 .3rem; }
+  p, li { font-size:1.02rem; }
+  .lede { font-size:1.12rem; color:#333; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:.86em; background:var(--code-bg); padding:.1em .35em; border-radius:3px; }
+  pre { background:var(--code-bg); border:1px solid var(--rule); border-radius:6px; padding:1rem 1.1rem; overflow-x:auto; font-size:.8rem; line-height:1.5; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  .muted { color:var(--muted); }
+  .note { border-left:3px solid var(--accent); padding:.2rem 0 .2rem 1rem; margin:1.2rem 0; color:#444; font-style:italic; }
+  a { color:var(--accent); text-decoration:none; border-bottom:1px solid #d9cdb8; }
+  a:hover { border-bottom-color:var(--accent); }
+  .cites { font-size:.82rem; color:var(--muted); }
+  .quiz { border:1px solid var(--rule); border-radius:8px; padding:1.1rem 1.2rem; margin:1rem 0; background:#fff; }
+  .q { font-weight:600; margin-bottom:.6rem; }
+  .opt { display:block; width:100%; text-align:left; font:inherit; font-size:.95rem; background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:.55rem .8rem; margin:.35rem 0; cursor:pointer; transition:.12s; }
+  .opt:hover { border-color:var(--accent); }
+  .opt.correct { border-color:var(--good); background:#eef6ee; color:var(--good); }
+  .opt.wrong { border-color:var(--bad); background:#fbeeee; color:var(--bad); }
+  .verdict { font-size:.85rem; margin-top:.4rem; min-height:1.1rem; }
+  details { margin:.6rem 0; border:1px solid var(--rule); border-radius:6px; padding:.5rem .8rem; background:#fff; }
+  summary { cursor:pointer; font-weight:600; font-size:.92rem; }
+  .task { background:#fff; border:1px dashed var(--accent); border-radius:8px; padding:1rem 1.2rem; }
+  .task li { margin:.3rem 0; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; margin:.6rem 0; }
+  th, td { text-align:left; border-bottom:1px solid var(--rule); padding:.4rem .5rem; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule); font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Lesson 0003 &nbsp;·&nbsp; IC-4 &nbsp;·&nbsp; EVM + TypeScript</div>
+  <h1>StandardOrder &amp; the Deterministic orderId</h1>
+  <p class="lede">An intent is a <strong>StandardOrder</strong>: what the payer gives, what the
+  merchant must receive, and the deadlines. Its <strong>orderId</strong> can be computed off-chain,
+  before the transaction lands. That single fact is what makes recovery cheap, and it is the heart of IC-4.</p>
+
+  <div class="note">Mission tie-in: because the orderId is a pure function of the order struct, your
+  client can compute it, store it, and then ask <code>/orders/status?onChainOrderId=</code> whether
+  the open() actually landed, before retrying. No "did my tx go through?" ambiguity. The FSM
+  (IC-5) carries this id in its <code>quoted</code> state; the orchestrator (IC-9) keys recovery on it.</p>
+
+  <h2>1. The StandardOrder shape</h2>
+  <p>From the LI.FI docs (OIF StandardOrder). Single-chain inputs, multi-chain outputs:</p>
+  <pre><code>type StandardOrder = {
+  user: `0x${string}`;        // owner of inputs; refund recipient if unfilled
+  nonce: bigint;              // unique per order
+  originChainId: bigint;      // chain the intent originates on
+  expires: number;            // uint32 unix; after this, refundable
+  fillDeadline: number;       // uint32 unix; solver cutoff. MUST be < expires
+  inputOracle: `0x${string}`; // oracle on origin chain; matches outputs[].oracle
+  inputs: [bigint, bigint][]; // [tokenId (address as uint256), amount] pairs
+  outputs: MandateOutput[];
+};
+
+type MandateOutput = {
+  oracle:  `0x${string}`;  // bytes32 (zero-padded address)
+  settler: `0x${string}`;  // bytes32
+  chainId: bigint;
+  token:   `0x${string}`;  // bytes32
+  amount:  bigint;
+  recipient: `0x${string}`;// bytes32
+  call:    `0x${string}`;  // bytes (0x = none)
+  context: `0x${string}`;  // bytes (0x = limit order, no auction)
+};</code></pre>
+  <div class="note">Watch the widths: in <code>MandateOutput</code>, <code>oracle</code>,
+  <code>settler</code>, <code>token</code>, <code>recipient</code> are <strong>bytes32</strong>, not
+  <code>address</code>. The docs build them with <code>zeroPadValue(addr, 32)</code>. This is where
+  your IC-3 interop addressing and plain addresses diverge: outputs use left-padded 32-byte words.</div>
+  <p class="cites">Sources:
+  <a href="https://docs.li.fi/lifi-intents/intents-api/create-and-submit">create-and-submit</a> (TS types + field table),
+  <a href="https://docs.li.fi/lifi-intents/architecture/settlement">settlement</a> (the Solidity struct).</p>
+
+  <h2>2. Encoding the order (for open())</h2>
+  <p>To call <code>open(bytes calldata order)</code> on the escrow settler you ABI-encode the tuple.
+  The exact tuple, from the quickstart:</p>
+  <pre><code>tuple(
+  address user, uint256 nonce, uint256 originChainId,
+  uint32 expires, uint32 fillDeadline, address inputOracle,
+  uint256[] inputs,
+  tuple(bytes32 oracle, bytes32 settler, uint256 chainId, bytes32 token,
+        uint256 amount, bytes32 recipient, bytes call, bytes context)[] outputs
+)</code></pre>
+  <p>In viem that is <code>encodeAbiParameters([{ type: "tuple", components: [...] }], [order])</code>.
+  This is the step up from IC-3: instead of hand-assembling bytes, you describe the ABI shape and let
+  viem encode it.</p>
+  <p class="cites">Tuple from <a href="https://docs.li.fi/lifi-intents/quickstart">quickstart</a>;
+  encode with <a href="https://viem.sh/docs/abi/encodeAbiParameters">viem encodeAbiParameters</a>.</p>
+
+  <h3>The encodeAbiParameters argument shape</h3>
+  <p>It takes <strong>two</strong> arrays: <code>encodeAbiParameters(params, values)</code>.
+  <code>params</code> describes the ABI <em>types</em>; <code>values</code> are the runtime data,
+  matched positionally. The common mistake is passing your field <em>values</em> as the first
+  argument, that slot is for type descriptors, not data.</p>
+  <p>A struct/tuple is a single param with named <code>components</code>, and its value is passed as
+  an object (viem's own example, a <code>struct Foo { uint256 x; bool y; address z; }</code>):</p>
+  <pre><code>encodeAbiParameters(
+  [{ name: "foo", type: "tuple", components: [
+      { name: "x", type: "uint256" },
+      { name: "y", type: "bool" },
+      { name: "z", type: "address" },
+  ] }],
+  [{ x: 420n, y: true, z: "0xa5cc…78AC" }]   // values: ONE tuple object, wrapped in the array
+)</code></pre>
+  <p>So for the StandardOrder: <code>params</code> is a single
+  <code>{ name: "order", type: "tuple", components: [...] }</code> listing all eight fields in order,
+  where the inner <code>outputs</code> is itself
+  <code>{ name: "outputs", type: "tuple[]", components: [...] }</code>. And <code>values</code> is
+  <code>[order]</code>, the one order object. Translating each Solidity type from the Section 2 tuple
+  into a viem <code>{ name, type }</code> entry is the exercise, and the <code>inputs</code> entry is
+  where the Section 5 open question bites (<code>uint256[]</code> vs <code>uint256[2][]</code>).</p>
+  <p class="cites">Argument shape + struct example from
+  <a href="https://viem.sh/docs/abi/encodeAbiParameters">viem encodeAbiParameters</a>.</p>
+
+  <h2>3. The deterministic orderId (the centrepiece)</h2>
+  <p>It is NOT a plain hash of the whole tuple. The on-chain <code>orderIdentifier</code> is a
+  structured preimage, verbatim from the LI.FI track-status docs:</p>
+  <pre><code>keccak256(abi.encodePacked(
+  block.chainid,                          // the settler's chain (= originChainId)
+  address(this),                          // the settler contract address
+  order.user,
+  order.nonce,
+  order.expires,
+  order.fillDeadline,
+  order.inputOracle,
+  keccak256(abi.encodePacked(order.inputs)),  // inputs hashed first
+  abi.encode(order.outputs)                   // outputs ABI-encoded (not packed)
+))</code></pre>
+  <p>Three things to absorb:</p>
+  <ul>
+    <li><strong>The hash binds chain + settler.</strong> <code>block.chainid</code> and
+      <code>address(this)</code> are in the preimage, so the same order on a different chain or
+      settler yields a different id. To precompute off-chain you supply the origin chain id and the
+      known settler address yourself.</li>
+    <li><strong>Mixed encoding.</strong> The outer is <code>encodePacked</code> (tight, no padding);
+      <code>inputs</code> is hashed via its own <code>keccak256(encodePacked(...))</code>;
+      <code>outputs</code> uses <code>abi.encode</code> (full 32-byte-word ABI encoding), then that
+      whole blob is packed in. Getting packed vs encoded right is the entire game here.</li>
+    <li><strong><code>originChainId</code> is not in the preimage.</strong> The hash uses
+      <code>block.chainid</code>, not <code>order.originChainId</code>. So changing the struct's
+      <code>originChainId</code> field does not change the id. That is your "non-hashed field" test.</li>
+  </ul>
+  <p class="cites">Algorithm from
+  <a href="https://docs.li.fi/lifi-intents/intents-api/track-status">track-status (orderIdentifier)</a>.</p>
+
+  <h2>4. The viem tools</h2>
+  <table>
+    <tr><th>Need</th><th>viem</th></tr>
+    <tr><td>ABI-encode the order tuple / outputs</td><td><code>encodeAbiParameters(params, values)</code></td></tr>
+    <tr><td>packed encoding (outer preimage, inputs)</td><td><code>encodePacked(types, values)</code></td></tr>
+    <tr><td>hash</td><td><code>keccak256(hexValue)</code></td></tr>
+  </table>
+  <p class="cites"><a href="https://viem.sh/docs/abi/encodeAbiParameters">encodeAbiParameters</a> ·
+  <a href="https://viem.sh/docs/abi/encodePacked">encodePacked</a> ·
+  <a href="https://viem.sh/docs/utilities/keccak256">keccak256</a>.</p>
+
+  <div class="note"><strong>encodePacked and encodeAbiParameters look alike, but differ in both the
+  first argument and the output.</strong>
+  <ul style="margin:.4rem 0 .2rem">
+    <li><code>encodeAbiParameters(params, values)</code>: <code>params</code> is an array of
+      <em>objects</em> (<code>{ name, type, components }</code>); output is padded ABI encoding
+      (32-byte words). This is Solidity <code>abi.encode</code>. Use it for the order tuple and for
+      <code>outputs</code>.</li>
+    <li><code>encodePacked(types, values)</code>: <code>types</code> is an array of plain <em>type
+      strings</em> (<code>["address","string","bytes16[]"]</code>), no objects, no <code>components</code>;
+      output is tight, no padding. This is <code>abi.encodePacked</code>. Use it for the orderId outer
+      and for hashing <code>inputs</code>.</li>
+  </ul>
+  Mapping rule for the orderId outer: each scalar field becomes its Solidity type string
+  (<code>originChainId</code> &rarr; <code>"uint256"</code>, <code>settler</code>/<code>user</code>/<code>inputOracle</code>
+  &rarr; <code>"address"</code>, <code>nonce</code> &rarr; <code>"uint256"</code>,
+  <code>expires</code>/<code>fillDeadline</code> &rarr; <code>"uint32"</code>). The two non-obvious
+  entries: the hashed inputs is a <code>"bytes32"</code>, and the abi-encoded outputs is a plain
+  <code>"bytes"</code> blob. Tuples are not packable, which is exactly why <code>outputs</code> is
+  <code>abi.encode</code>d to bytes first, then packed in.</div>
+  <p class="cites">Signatures + the packed example from
+  <a href="https://viem.sh/docs/abi/encodePacked">viem encodePacked</a> /
+  <a href="https://viem.sh/docs/abi/encodeAbiParameters">encodeAbiParameters</a>.</p>
+
+  <h2>5. The open question to resolve live (do NOT guess)</h2>
+  <div class="note">The docs are inconsistent on <code>inputs</code>, and here is exactly where each
+  version lives:
+  <ul style="margin:.4rem 0 .2rem">
+    <li><code>uint256[] inputs</code>: the Solidity struct on
+      <a href="https://docs.li.fi/lifi-intents/architecture/settlement">architecture/settlement</a>
+      (also <a href="https://docs.li.fi/lifi-intents/for-solvers/intro">for-solvers/intro</a>), and the
+      <code>open()</code> ABI tuple string in the
+      <a href="https://docs.li.fi/lifi-intents/quickstart">quickstart</a>.</li>
+    <li><code>[bigint, bigint][]</code> (pairs, i.e. <code>uint256[2][]</code>): the TS
+      <code>StandardOrder</code> type on
+      <a href="https://docs.li.fi/lifi-intents/intents-api/create-and-submit">create-and-submit</a>, and
+      the order object built in the
+      <a href="https://docs.li.fi/lifi-intents/quickstart">quickstart</a>
+      (<code>inputs: [[BigInt(USDC_BASE), BigInt("10000000")]]</code>).</li>
+  </ul>
+  The <a href="https://docs.li.fi/lifi-intents/quickstart">quickstart</a> actually contradicts itself:
+  its tuple string says <code>uint256[]</code> while its JS builds pairs. These encode differently, and
+  the orderId hashes <code>inputs</code>, so the choice changes your output. Resolve it with the
+  playbook below before committing. The "API is two months old, verify everything" rule in action.</div>
+
+  <div class="note" style="border-left-color:#2f6b34"><strong>RESOLVED (2026-06-25):</strong> it is
+  <code>uint256[2][]</code> (pairs). Ground truth is the OIF contract struct
+  <code>StandardOrder</code> in
+  <a href="https://github.com/openintentsframework/oif-contracts">oif-contracts</a>
+  (<code>src/input/types/StandardOrderType.sol</code> declares <code>uint256[2][] inputs</code>),
+  corroborated by live testnet data (<code>order-dev.li.fi/orders</code> returns nested
+  <code>[[tokenId, amount]]</code>). The docs prose <code>uint256[]</code> is imprecise. The playbook
+  below is how that was settled, kept as the method.</div>
+
+  <h3>Resolution playbook (how to go hunting)</h3>
+  <p>Prose docs disagree with themselves, so do not trust prose. Climb toward ground truth in this
+  order, stop as soon as two independent sources agree:</p>
+  <ol>
+    <li><strong>The contract ABI is ground truth.</strong> The struct lives in Solidity; its compiled
+      ABI states the exact type. Find <code>InputSettlerEscrow</code> / the <code>StandardOrder</code>
+      struct in the OIF source. Tavily:
+      <code>tavily_search("InputSettlerEscrow StandardOrder solidity inputs uint256", include_domains:
+      ["github.com"])</code>, then <code>tavily_extract</code> the raw <code>.sol</code> file or the
+      typechain artifact JSON. Repos: <code>github.com/openintentsframework</code>,
+      <code>github.com/BootNodeDev/intents-framework</code> (the <code>solidity</code> workspace is the
+      npm-published one with ABIs). Read the literal <code>inputs</code> type in the struct, and in the
+      <code>open</code> ABI. That is definitive over any docs sentence.</li>
+    <li><strong>Look at a real order's JSON.</strong> The API returns actual orders. Fetch one and
+      inspect the <code>inputs</code> value shape with your own eyes:
+      <code>curl "https://order-dev.li.fi/orders?limit=1"</code> (or <code>/orders/status</code> for a
+      known id). If <code>inputs</code> comes back as <code>[["0x..","100"]]</code> it is pairs
+      (<code>uint256[2][]</code>); if <code>["0x..","100"]</code> flat, it is <code>uint256[]</code>.</li>
+    <li><strong>Reproduce the orderId (highest confidence).</strong> Take a real order plus its
+      <code>orderIdentifier</code> from <code>/orders/status</code>, run your <code>computeOrderId</code>
+      both ways, and keep the encoding that reproduces the real id. This does double duty: it resolves
+      <code>inputs</code> AND validates your entire preimage (packed vs encoded, field order, the lot)
+      against the source of truth. It is the Section 8 "snapshot vs chain" test made real.</li>
+  </ol>
+  <p>When two of these agree, lock the type, delete this open question from
+  <code>teach/RESOURCES.md</code>, and record the answer (and how you confirmed it) in a learning
+  record. Note: step 3 needs live data, so it may wait until you have the IC-6 client or an IC-8/IC-12
+  testnet run; until then, steps 1 and 2 are enough to choose, and step 3 confirms later.</p>
+
+  <h2>6. Check yourself</h2>
+  <div class="quiz" id="quiz">
+    <div class="q">Q1. The orderId can be computed off-chain because it is</div>
+    <div data-correct="0">
+      <button class="opt">a pure function of the order</button>
+      <button class="opt">returned by the quote endpoint</button>
+      <button class="opt">assigned by the solver network</button>
+    </div>
+    <div class="verdict"></div>
+
+    <div class="q" style="margin-top:1rem">Q2. In the orderId preimage, the outputs are combined using</div>
+    <div data-correct="0">
+      <button class="opt">abi.encode, then packed in</button>
+      <button class="opt">abi.encodePacked, then hashed</button>
+      <button class="opt">a plain string concatenation</button>
+    </div>
+    <div class="verdict"></div>
+
+    <div class="q" style="margin-top:1rem">Q3. Changing <code>order.originChainId</code> alone will</div>
+    <div data-correct="0">
+      <button class="opt">not change the orderId value</button>
+      <button class="opt">always change the orderId value</button>
+      <button class="opt">cause the encoder to throw</button>
+    </div>
+    <div class="verdict"></div>
+
+    <div class="q" style="margin-top:1rem">Q4. In a MandateOutput, the recipient field is typed as</div>
+    <div data-correct="0">
+      <button class="opt">a 32-byte padded word</button>
+      <button class="opt">a 20-byte plain address</button>
+      <button class="opt">an interoperable address</button>
+    </div>
+    <div class="verdict"></div>
+  </div>
+
+  <h3>Predict the output</h3>
+  <details>
+    <summary>Two orders identical except <code>nonce</code>. Same orderId?</summary>
+    <p>No. <code>order.nonce</code> is in the preimage, so a different nonce gives a different id. That
+    is the point of the nonce, it makes otherwise-identical orders distinct.</p>
+  </details>
+  <details>
+    <summary>You computed an orderId for chain id 8453 but the settler lives on a different chain. Will it match the on-chain id?</summary>
+    <p>No. <code>block.chainid</code> (and <code>address(this)</code>) are in the hash, so the id is
+    chain- and settler-specific. Precompute with the correct origin chain id and the deployed settler address.</p>
+  </details>
+
+  <h2>7. Build it (IC-4)</h2>
+  <div class="task">
+    <p>Handwrite in <code>core/src/codec.ts</code> (alongside IC-3), export from <code>index.ts</code>.</p>
+    <ul>
+      <li>Define <code>StandardOrder</code> and <code>MandateOutput</code> types, reusing IC-2 brands
+        where they fit (<code>Address</code>, <code>ChainId</code>, <code>Nonce</code>, <code>Hex</code>)
+        and <code>bytes32</code> hex for the padded output fields.</li>
+      <li><code>encodeStandardOrder(order): Hex</code> via <code>encodeAbiParameters</code> with the
+        tuple from Section 2.</li>
+      <li><code>computeOrderId(order, settler): OrderId</code> implementing the Section 3 preimage.
+        Use <code>order.originChainId</code> as <code>block.chainid</code> and the passed settler as
+        <code>address(this)</code>. Get packed vs encoded exactly right.</li>
+      <li>Resolve the <code>inputs</code> type question (Section 5) before you encode. Pure functions, no I/O.</li>
+    </ul>
+    <p style="margin-bottom:0"><strong>Done when:</strong></p>
+    <ul style="margin-top:.2rem">
+      <li>a fixed order produces a stable <code>orderId</code> (snapshot it with <code>toBe</code>/<code>toMatchSnapshot</code>);</li>
+      <li>changing <code>nonce</code> changes the id; changing <code>originChainId</code> does NOT;</li>
+      <li><code>encodeStandardOrder</code> round-trips through <code>decodeAbiParameters</code> back to the same struct;</li>
+      <li><code>teach/reference/standard-order.html</code> exists; <code>just exp-check lifi-checkout</code> green.</li>
+    </ul>
+  </div>
+
+  <h2>8. The test spec (IC-4)</h2>
+  <p><strong>TL;DR, the exact tests (one <code>it</code> per row):</strong></p>
+  <table>
+    <tr><th>Function</th><th>Test</th><th>Assertion</th></tr>
+    <tr><td rowspan="2"><code>encodeStandardOrder</code></td>
+        <td>fixed order encodes to stable bytes</td>
+        <td><code>toBe</code> a captured snapshot hex</td></tr>
+    <tr><td>round-trips through decode</td>
+        <td><code>decodeAbiParameters(orderTuple, encodeStandardOrder(order))</code> <code>toEqual</code> the order
+          (mind bigint vs number on <code>expires</code>/<code>fillDeadline</code>)</td></tr>
+    <tr><td rowspan="5"><code>computeOrderId</code></td>
+        <td>fixed order yields a stable id</td>
+        <td><code>toBe</code> a captured snapshot bytes32</td></tr>
+    <tr><td>nonce changes the id</td>
+        <td>different <code>nonce</code> → <code>not.toBe</code></td></tr>
+    <tr><td>settler changes the id</td>
+        <td>different <code>settler</code> → <code>not.toBe</code> (proves the settler binding)</td></tr>
+    <tr><td>chain id changes the id</td>
+        <td>different chain → <code>not.toBe</code> (proves the chain binding)</td></tr>
+    <tr><td>matches a real order (validation)</td>
+        <td><code>toBe</code> the real order's <code>meta.onChainOrderId</code> (bytes32). NOT
+          <code>meta.orderIdentifier</code>, which is a server string like
+          <code>"intent_d4sEW..."</code>. Playbook step 3.</td></tr>
+  </table>
+
+  <h3>Real validation fixture (use this)</h3>
+  <p>A live order from <code>order-dev.li.fi/orders</code> (Arbitrum &rarr; Base, status Delivered),
+  with its real on-chain id. <code>computeOrderId(order, settler)</code> must equal
+  <code>onChainOrderId</code>. Note <code>call</code> is the API's <code>callbackData</code>, and the
+  chain id for this order is <code>originChainId</code> = 42161 (settler lives on the origin chain).</p>
+  <pre><code>const order = {
+  user: "0x802667f09d6de533390b9a9bc5e6623fe526bede",
+  nonce: 2320326411777701n,
+  originChainId: 42161n,
+  expires: 1782570272,
+  fillDeadline: 1782555872,
+  inputOracle: "0x0000003e06000007a224aee90052fa6bb46d43c9",
+  inputs: [[1002124440272863313389528143402176764941454694449n, 100000000n]],
+  outputs: [{
+    oracle:    "0x0000000000000000000000000000003e06000007a224aee90052fa6bb46d43c9",
+    settler:   "0x0000000000000000000000000000000000ec36b683c2e6ac89e9a75989c22a2e",
+    chainId:   8453n,
+    token:     "0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    amount:    99986565n,
+    recipient: "0x000000000000000000000000802667f09d6de533390b9a9bc5e6623fe526bede",
+    call:      "0x",   // API field name: callbackData
+    context:   "0xe000000000000000000000000094807fe4300d15909c1a4fd39f76c61d68aee11e6a3d3a5c",
+  }],
+};
+const settler = "0x000025c3226c00b2cdc200005a1600509f4e00c0";  // inputSettler
+// expect(computeOrderId(order, settler)).toBe(
+"0x82462394d2066d9f09a484cdb1d96e58673fd4bddba4d277c620e14097d53d2c")</code></pre>
+  <p class="cites">Captured from <code>order-dev.li.fi/orders?limit=1</code> on 2026-06-25 (this is the
+  same source as playbook step 3; it doubles as your stable snapshot and the chain-truth check).</p>
+
+  <h3>Running the gold test</h3>
+  <ol>
+    <li>Import the fixture: <code>import { exampleOrder, settler } from "../examples"</code>.</li>
+    <li>Assert, value matcher, no <code>() =&gt;</code> wrapper:
+      <code>expect(computeOrderId(exampleOrder, settler)).toBe("0x82462394d2066d9f09a484cdb1d96e58673fd4bddba4d277c620e14097d53d2c")</code>.</li>
+    <li>What a pass means: your preimage reproduces the chain's id, so packed-vs-encoded, the
+      <code>uint256[2][]</code> inputs packing, field order, and the chain+settler binding are all
+      byte-correct. This is the only test that proves correctness <em>against the chain</em>, not against yourself.</li>
+  </ol>
+  <p>If it fails you get two bare hex strings (no structured diff), so debug the preimage by elimination,
+  most likely suspects first:</p>
+  <ul>
+    <li><strong>inputs packing</strong>: the inner <code>keccak256(encodePacked(["uint256[2][]"], [inputs]))</code>.
+      Packed-mode rules for nested arrays are the easiest thing to get subtly wrong.</li>
+    <li><strong>chain id source</strong>: this order's <code>originChainId</code> is 42161 and equals the
+      settler's chain, so a 2-arg <code>computeOrderId(order, settler)</code> that reads
+      <code>order.originChainId</code> is correct here. Confirm you used 42161, not 8453 (the output chain).</li>
+    <li><strong>outer encoder + order</strong>: must be <code>encodePacked</code> (not
+      <code>encodeAbiParameters</code>), in the exact order chainid, settler, user, nonce, expires,
+      fillDeadline, inputOracle, inputsHash, outputsEncoded.</li>
+    <li><strong>outputs</strong>: <code>encodeAbiParameters</code> (abi.encode) of the outputs
+      <code>tuple[]</code>, spliced in as <code>bytes</code>.</li>
+  </ul>
+  <p>To localize a mismatch, log each intermediate (<code>inputsHash</code>, <code>outputBytes</code>, the
+  packed preimage) and bisect, the first one that disagrees with a hand-derived value is your bug.</p>
+
+  <div class="note"><strong>Design decision this surfaces:</strong> the on-chain hash uses
+  <code>block.chainid</code>, which is independent of the <code>order.originChainId</code> struct field.
+  If your <code>computeOrderId</code> derives the chain id from <code>order.originChainId</code> (as a
+  2-arg <code>(order, settler)</code> version does), then mutating that field changes your output, so it
+  is not a non-hashed field for you, and you would miscompute if a malformed order had
+  <code>originChainId</code> != the settler's chain. To mirror the chain exactly, pass the chain id as an
+  explicit parameter, <code>computeOrderId(order, settler, chainId)</code>; then <code>originChainId</code>
+  genuinely does not enter the hash and the chain-binding test is clean. Decide deliberately.</div>
+
+  <div class="note">A snapshot is only as trustworthy as its first capture. The "stable id" / "stable
+  bytes" tests prove your encoding is <em>internally consistent</em>, not that it <em>matches the
+  chain</em>. The real proof is the last row, reproducing a live <code>orderIdentifier</code>. That may
+  wait for the IC-6 client or an IC-8/IC-12 testnet run; lock the snapshots now, validate against the
+  chain when you can.</div>
+
+  <h3>Round-trip test, step by step</h3>
+  <p>This is the real correctness test for <code>encodeStandardOrder</code>, no magic value needed:
+  encode, decode, assert you got the same struct back. The tool is
+  <code>decodeAbiParameters(params, data)</code>.</p>
+  <ol>
+    <li><strong>Same params, reversed call.</strong> Pass the <em>identical</em> tuple param array you
+      gave <code>encodeStandardOrder</code> (this is the payoff for extracting a shared
+      <code>STANDARD_ORDER_ABI</code> const), with the encoded hex as <code>data</code>:
+      <code>decodeAbiParameters(STANDARD_ORDER_ABI, encodeStandardOrder(order))</code>.</li>
+    <li><strong>Mind the wrapper.</strong> <code>decodeAbiParameters</code> returns an array, one entry
+      per top-level param. You encoded one tuple param (value <code>[order]</code>), so it returns
+      <code>[decodedOrder]</code>. Destructure: <code>const [decoded] = decodeAbiParameters(...)</code>.</li>
+    <li><strong>Assert structural equality.</strong> <code>expect(decoded).toEqual(order)</code>.
+      <code>toEqual</code> compares runtime values, and brands are erased at runtime, so the
+      branded-vs-plain type difference does not matter.</li>
+  </ol>
+  <p>Two gotchas that break a naive <code>toEqual</code>:</p>
+  <ul>
+    <li><strong>Addresses come back checksummed.</strong> viem decodes <code>address</code>-typed fields
+      in EIP-55 checksum casing (docs example: input <code>a5cc…</code> lowercase &rarr; output
+      <code>0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC</code>). Your fixture's <code>user</code> and
+      <code>inputOracle</code> are lowercase, so they will not <code>toEqual</code>. Fix: store those two
+      checksummed in the fixture, or normalize both sides with <code>getAddress</code> before comparing.
+      The output <code>bytes32</code> fields (oracle/settler/token/recipient) are NOT
+      <code>address</code>-typed, so they stay lowercase; only the two real <code>address</code> fields checksum.</li>
+    <li><strong>number vs bigint.</strong> viem decodes small uints (&le; 48 bits, so your
+      <code>uint32</code> <code>expires</code>/<code>fillDeadline</code>) to <code>number</code>, and larger
+      ones (<code>uint256</code>: nonce, originChainId, chainId, amount, inputs) to <code>bigint</code>.
+      Your <code>StandardOrder</code> types already match this, that is why it lines up.</li>
+  </ul>
+  <p class="cites">Return shape + checksummed-address behavior from
+  <a href="https://viem.sh/docs/abi/decodeAbiParameters">viem decodeAbiParameters</a>.</p>
+
+  <footer>
+    <p><strong>Primary sources</strong>:
+    <a href="https://docs.li.fi/lifi-intents/intents-api/track-status">track-status (orderId algorithm)</a>,
+    <a href="https://docs.li.fi/lifi-intents/intents-api/create-and-submit">create-and-submit (types)</a>,
+    <a href="https://docs.li.fi/lifi-intents/architecture/settlement">settlement (struct)</a>.
+    Quick reference: <a href="./../reference/standard-order.html">reference/standard-order.html</a>.</p>
+    <p>Builds on <a href="./0002-eip-7930-interop-addresses.html">Lesson 0002</a> (addresses) and
+    <a href="./0001-branded-types-and-token-units.html">Lesson 0001</a> (brands). Next:
+    Lesson 0004, the checkout-session FSM (IC-5), where the <code>quoted</code> state carries this orderId.</p>
+    <p><em>Stuck on packed vs encoded, or the inputs type? Ask me, that is the crux of this one.</em></p>
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll("#quiz [data-correct]").forEach(function (group) {
+    var correct = Number(group.getAttribute("data-correct"));
+    var opts = group.querySelectorAll(".opt");
+    var verdict = group.nextElementSibling;
+    opts.forEach(function (btn, i) {
+      btn.addEventListener("click", function () {
+        opts.forEach(function (b) { b.disabled = true; });
+        if (i === correct) { btn.classList.add("correct"); verdict.textContent = "Correct."; verdict.style.color = "#2f6b34"; }
+        else { btn.classList.add("wrong"); opts[correct].classList.add("correct"); verdict.textContent = "Not quite, the highlighted answer is right."; verdict.style.color = "#9b2c2c"; }
+      });
+    });
+  });
+</script>
+</body>
+</html>

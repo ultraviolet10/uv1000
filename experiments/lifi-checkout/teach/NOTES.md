@@ -22,3 +22,7 @@
   terminal/chat prose. Walkthroughs (e.g. "encode direction") go INTO the lesson HTML,
   not the chat. Open each lesson with `open <file>`. Chat is for pair-debugging only.
   This holds for every future session.
+- DOC CITATIONS (hard rule): whenever teaching content refers to, quotes, or disagrees with the
+  docs, include the EXACT deep link(s) to where each claim/type/value lives, inline in the lesson.
+  When two sources conflict, link BOTH (and name the contradiction) so I can see the discrepancy
+  myself. Never assert a doc fact without its link.

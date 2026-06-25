@@ -20,8 +20,13 @@ memory for this API: it is weeks old and schemas churn.
   StandardOrder construction (inputs/outputs, fillDeadline, inputOracle/oracle, recipient,
   refund recipient), resource-lock choice, escrow `open`/`openFor` flow. The order server is
   a convenience layer, not required for on-chain orders. Use for: IC-4, IC-8.
+- [Track Order Status](https://docs.li.fi/lifi-intents/intents-api/track-status)
+  The exact `orderIdentifier` keccak256 preimage, on-chain events (Open/OutputFilled/Finalised/Refunded),
+  and the /orders/status response shape + lifecycle. Use for: IC-4 (orderId), IC-6/IC-8/IC-9 (status, events).
 - [Architecture overview](https://docs.li.fi/lifi-intents/architecture/overview)
   Settlers, oracles, deployed contract addresses per chain. Use for: IC-8 (InputSettlerEscrow address).
+- [Architecture: Settlement](https://docs.li.fi/lifi-intents/architecture/settlement)
+  StandardOrder + MandateOutput Solidity structs, escrow vs Compact, output settlers, auction context. Use for: IC-4, IC-8.
 - [Glossary](https://docs.li.fi/lifi-intents/knowledge-database/glossary)
   Canonical terminology. Use for: keeping teach/GLOSSARY.md aligned. Adhere to these terms.
 - [Authentication](https://docs.li.fi/lifi-intents/authentication)
@@ -45,6 +50,9 @@ memory for this API: it is weeks old and schemas churn.
   Friendly hub for ERC-7930 + ERC-7828 with an interactive playground and SDK. Use for: sanity-checking encodings (IC-3).
 - [ERC-7828: Human-readable Interoperable Names](https://ethereum-magicians.org/t/erc-7828-chain-specific-addresses-using-ens/21930)
   ENS/text layer atop 7930 (e.g. `addr@eip155:1#checksum`). Out of v0 scope; context for display.
+- [OIF contracts (oif-contracts)](https://github.com/openintentsframework/oif-contracts)
+  Canonical Solidity: `InputSettlerEscrow`, `StandardOrder`/`MandateOutput` structs, `open()`. Ground
+  truth for exact ABI types when the prose docs are ambiguous (e.g. `uint256[2][] inputs`). Use for: IC-4, IC-8.
 - [ERC-7683: Cross-Chain Intents](https://eips.ethereum.org/EIPS/eip-7683)
   The intents standard the Open Intents Framework / LI.FI Intents align with: orders, solvers, payloads, interop addresses. Use for: IC-4/IC-5 mental model.
 - [ERC-7786: Cross-Chain Messaging Gateway](https://eips.ethereum.org/EIPS/eip-7786)
@@ -67,7 +75,14 @@ memory for this API: it is weeks old and schemas churn.
 address inputOracle, uint256[] inputs, tuple(bytes32 oracle, bytes32 settler, uint256 chainId,
 bytes32 token, uint256 amount, bytes32 recipient, bytes call, bytes context)[] outputs)`.
   Pin/confirm exact field order + types against create-and-submit when starting IC-4.
-- Deterministic orderId hashing preimage (IC-4): not yet pinned, resolve live at IC-4.
+- Deterministic orderId hashing preimage (IC-4): RESOLVED, see track-status `orderIdentifier`:
+  `keccak256(encodePacked(block.chainid, settler, user, nonce, expires, fillDeadline, inputOracle,
+keccak256(encodePacked(inputs)), abiEncode(outputs)))`. Outer packed; inputs hashed; outputs abi.encoded.
+- RESOLVED (IC-4): `inputs` is `uint256[2][]` (array of `[tokenId, amount]` pairs). Ground truth =
+  OIF contract struct `StandardOrder` in oif-contracts `src/input/types/StandardOrderType.sol`
+  (declares `uint256[2][] inputs`), corroborated by live testnet data (`order-dev.li.fi/orders`
+  returns nested pairs). The LI.FI docs prose saying `uint256[]` (settlement, quickstart tuple) is
+  imprecise. Confirmed 2026-06-25 via playbook steps 1 + 2.
 - InputSettlerEscrow `open(bytes calldata order)` confirmed in quickstart; pin the deployed
   settler address per chain (architecture overview) + the Open event signature for IC-8.
 - POST /quote/request exact-output request/response schema, failureHandling,
