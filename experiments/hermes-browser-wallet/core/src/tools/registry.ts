@@ -16,6 +16,7 @@ export interface ToolDeps {
 export interface ToolResult {
   text: string;
   structured?: Record<string, unknown>;
+  images?: Array<{ data: string; mimeType: "image/png" | "image/jpeg" }>;
   isError?: boolean;
 }
 

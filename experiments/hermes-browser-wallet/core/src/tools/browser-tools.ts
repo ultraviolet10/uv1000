@@ -1,6 +1,34 @@
+import { readFile, stat } from "node:fs/promises";
+import { extname } from "node:path";
 import { Type } from "@sinclair/typebox";
-import type { ToolDef } from "./registry.js";
+import type { ToolDef, ToolResult } from "./registry.js";
 import type { ConsoleEntry } from "../types.js";
+
+// Inline image blocks above this size are skipped (noted in text instead) to
+// keep MCP responses within host content limits.
+const MAX_INLINE_IMAGE_BYTES = 1024 * 1024;
+
+// Read a screenshot file into an MCP image content block. Returns the block,
+// or a note string explaining why it was skipped (too large / unreadable).
+async function encodeScreenshot(
+  path: string,
+): Promise<{ image: NonNullable<ToolResult["images"]>[number] } | { note: string }> {
+  const mimeType = extname(path).toLowerCase() === ".jpeg" ? "image/jpeg" : "image/png";
+  try {
+    const info = await stat(path);
+    if (info.size > MAX_INLINE_IMAGE_BYTES) {
+      return {
+        note: `Inline image omitted: file is ${info.size} bytes (over ${MAX_INLINE_IMAGE_BYTES} byte limit).`,
+      };
+    }
+    const data = (await readFile(path)).toString("base64");
+    return { image: { data, mimeType } };
+  } catch (e) {
+    return {
+      note: `Inline image omitted: could not read ${path} (${e instanceof Error ? e.message : String(e)}).`,
+    };
+  }
+}
 
 export const browserTools: ToolDef[] = [
   {
@@ -199,7 +227,14 @@ export const browserTools: ToolDef[] = [
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.screenshot(args);
-      return { text: r.text, structured: r.details ?? {} };
+      const result: ToolResult = { text: r.text, structured: r.details ?? {} };
+      const path = r.details?.path;
+      if (typeof path === "string") {
+        const encoded = await encodeScreenshot(path);
+        if ("image" in encoded) result.images = [encoded.image];
+        else result.text = `${result.text}\n\n${encoded.note}`;
+      }
+      return result;
     },
   },
   {
@@ -267,7 +302,14 @@ export const browserTools: ToolDef[] = [
       const r = await session.runSummary(args);
       const structured: Record<string, unknown> = r.details ?? {};
       if (r.fullPath) structured.fullPath = r.fullPath;
-      return { text: r.text, structured };
+      const result: ToolResult = { text: r.text, structured };
+      const screenshotPath = r.details?.screenshotPath;
+      if (typeof screenshotPath === "string") {
+        const encoded = await encodeScreenshot(screenshotPath);
+        if ("image" in encoded) result.images = [encoded.image];
+        else result.text = `${result.text}\n\n${encoded.note}`;
+      }
+      return result;
     },
   },
   {

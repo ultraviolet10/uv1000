@@ -50,12 +50,18 @@ async function main() {
     const { name, arguments: args } = req.params;
     const result = await registry.call(name, args, deps);
     const out: {
-      content: Array<{ type: "text"; text: string }>;
+      content: Array<
+        | { type: "text"; text: string }
+        | { type: "image"; data: string; mimeType: "image/png" | "image/jpeg" }
+      >;
       structuredContent?: Record<string, unknown>;
       isError?: boolean;
     } = {
       content: [{ type: "text", text: result.text }],
     };
+    for (const img of result.images ?? []) {
+      out.content.push({ type: "image", data: img.data, mimeType: img.mimeType });
+    }
     if (result.structured && Object.keys(result.structured).length > 0)
       out.structuredContent = result.structured;
     if (result.isError) out.isError = true;

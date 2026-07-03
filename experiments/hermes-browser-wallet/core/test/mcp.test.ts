@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildRegistry, type ToolDeps } from "../src/tools/registry.js";
 import { WalletCore } from "../src/wallet-core.js";
 import type { BrowserSession } from "../src/browser-session.js";
@@ -124,6 +127,58 @@ test("call(browser_navigate) with missing url is rejected by Ajv before handler 
   assert.equal(r.isError, true);
   assert.equal(launched, false, "validation must reject before getSession is invoked");
   assert.match(r.text, /Invalid arguments/);
+});
+
+// 1x1 transparent PNG.
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+function makeScreenshotDeps(screenshotPath: string): ToolDeps {
+  return makeDeps({
+    getSession: async () => {
+      const fake = {
+        screenshot: async () => ({
+          text: `Saved screenshot to ${screenshotPath}`,
+          details: { path: screenshotPath },
+        }),
+      } as unknown as BrowserSession;
+      return fake;
+    },
+  });
+}
+
+test("call(browser_screenshot) returns text path plus a valid base64 png image block", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hermes-shot-"));
+  const path = join(dir, "shot.png");
+  await writeFile(path, TINY_PNG);
+
+  const registry = buildRegistry();
+  const r = await registry.call("browser_screenshot", {}, makeScreenshotDeps(path));
+
+  assert.equal(r.isError, undefined);
+  assert.match(r.text, /Saved screenshot to /);
+  assert.ok(r.images && r.images.length === 1, "must carry one image block");
+  const img = r.images![0]!;
+  assert.equal(img.mimeType, "image/png");
+  const decoded = Buffer.from(img.data, "base64");
+  assert.deepEqual(decoded, TINY_PNG, "image data must round-trip to the file bytes");
+  // PNG magic bytes.
+  assert.deepEqual([...decoded.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+});
+
+test("call(browser_screenshot) skips the image block for files over 1 MiB", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hermes-shot-big-"));
+  const path = join(dir, "big.png");
+  await writeFile(path, Buffer.alloc(1024 * 1024 + 1));
+
+  const registry = buildRegistry();
+  const r = await registry.call("browser_screenshot", {}, makeScreenshotDeps(path));
+
+  assert.equal(r.isError, undefined);
+  assert.equal(r.images, undefined, "oversized screenshot must not inline an image");
+  assert.match(r.text, /Inline image omitted/);
 });
 
 test("call(wallet_status) returns JSON text and structured, no browser", async () => {
