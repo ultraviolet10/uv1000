@@ -20,10 +20,19 @@ export interface ToolResult {
   isError?: boolean;
 }
 
+// MCP spec tool annotations (all hints, all optional).
+export interface ToolAnnotations {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
 export interface ToolDef {
   name: string;
   description: string;
   inputSchema: TSchema; // TypeBox object schema — also a valid JSON Schema for MCP inputSchema
+  annotations?: ToolAnnotations;
   handler: (args: any, deps: ToolDeps) => Promise<ToolResult>;
 }
 
@@ -41,11 +50,17 @@ export class ToolRegistry {
     }
   }
 
-  list(): Array<{ name: string; description: string; inputSchema: unknown }> {
+  list(): Array<{
+    name: string;
+    description: string;
+    inputSchema: unknown;
+    annotations?: ToolAnnotations;
+  }> {
     return Array.from(this.tools.values()).map((t) => ({
       name: t.name,
       description: t.description,
       inputSchema: t.inputSchema,
+      ...(t.annotations ? { annotations: t.annotations } : {}),
     }));
   }
 

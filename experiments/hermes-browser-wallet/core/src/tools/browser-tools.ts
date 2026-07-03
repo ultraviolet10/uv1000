@@ -35,6 +35,12 @@ export const browserTools: ToolDef[] = [
     name: "browser_navigate",
     description: "Open a URL in the headless browser and wait for the page to settle.",
     inputSchema: Type.Object({ url: Type.String({ description: "The URL to open." }) }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.navigate(args.url);
@@ -50,6 +56,7 @@ export const browserTools: ToolDef[] = [
         Type.String({ description: "Optional CSS selector to scope the snapshot." }),
       ),
     }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.snapshot(args.selector);
@@ -76,6 +83,12 @@ export const browserTools: ToolDef[] = [
       ),
       button: Type.Optional(Type.String({ description: "Mouse button: left, right, or middle." })),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const button = args.button === "right" || args.button === "middle" ? args.button : "left";
@@ -111,6 +124,12 @@ export const browserTools: ToolDef[] = [
         Type.Boolean({ description: "Type with a small delay between characters." }),
       ),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.type(args);
@@ -123,6 +142,12 @@ export const browserTools: ToolDef[] = [
     inputSchema: Type.Object({
       key: Type.String({ description: "The key to press, e.g. Enter or ArrowDown." }),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.pressKey(args.key);
@@ -146,6 +171,7 @@ export const browserTools: ToolDef[] = [
       text: Type.Optional(Type.String({ description: "Visible text to wait for." })),
       textGone: Type.Optional(Type.String({ description: "Visible text to wait to disappear." })),
     }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.waitFor(args);
@@ -164,6 +190,12 @@ export const browserTools: ToolDef[] = [
         Type.String({ description: "CSS selector when no ref is available." }),
       ),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.evaluate(args);
@@ -183,6 +215,7 @@ export const browserTools: ToolDef[] = [
         }),
       ),
     }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const level: ConsoleEntry["level"] =
@@ -203,6 +236,7 @@ export const browserTools: ToolDef[] = [
         Type.Boolean({ description: "Include images, stylesheets, and fonts." }),
       ),
     }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.networkRequests(args.includeStatic ?? false);
@@ -224,6 +258,7 @@ export const browserTools: ToolDef[] = [
         Type.String({ description: "Optional CSS selector for an element screenshot." }),
       ),
     }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.screenshot(args);
@@ -242,6 +277,12 @@ export const browserTools: ToolDef[] = [
     description:
       "Enable video recording for the current browser session. This recreates the browser context so recording starts cleanly.",
     inputSchema: Type.Object({}),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     handler: async (_args, deps) => {
       const session = await deps.getSession();
       const r = await session.startVideoRecording();
@@ -252,6 +293,12 @@ export const browserTools: ToolDef[] = [
     name: "browser_video_stop",
     description: "Stop browser video recording, finalize video artifacts, and return their paths.",
     inputSchema: Type.Object({}),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     handler: async (_args, deps) => {
       const session = await deps.getSession();
       const r = await session.stopVideoRecording();
@@ -262,6 +309,7 @@ export const browserTools: ToolDef[] = [
     name: "browser_video_status",
     description: "Report whether browser video recording is active and list saved videos.",
     inputSchema: Type.Object({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (_args, deps) => {
       const session = await deps.getSession();
       const r = session.getVideoStatus();
@@ -297,6 +345,12 @@ export const browserTools: ToolDef[] = [
         Type.String({ description: "Filename prefix for the summary artifact files." }),
       ),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.runSummary(args);
@@ -320,6 +374,12 @@ export const browserTools: ToolDef[] = [
       index: Type.Optional(Type.Number({ description: "Tab index for select or close." })),
       url: Type.Optional(Type.String({ description: "Optional URL for the new tab action." })),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const r = await session.tabs(args.action, args.index, args.url);
@@ -330,6 +390,12 @@ export const browserTools: ToolDef[] = [
     name: "browser_close",
     description: "Close the current tab, or the whole browser session if no tabs remain.",
     inputSchema: Type.Object({}),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     handler: async (_args, deps) => {
       const session = await deps.getSession();
       const r = await session.closeCurrentPage();
@@ -342,12 +408,19 @@ export const browserTools: ToolDef[] = [
     name: "browser_status",
     description: "Report current browser status (engine, tabs, current URL, recording state).",
     inputSchema: Type.Object({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
     handler: async (_args, deps) => ({ text: deps.statusText() }),
   },
   {
     name: "browser_reset",
     description: "Reset (close and reopen) the browser session.",
     inputSchema: Type.Object({}),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     handler: async (_args, deps) => {
       await deps.resetSession("manual reset");
       return { text: "Browser reset." };
@@ -357,6 +430,12 @@ export const browserTools: ToolDef[] = [
     name: "browser_clean",
     description: "Prune old browser artifacts according to retention settings.",
     inputSchema: Type.Object({}),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     handler: async (_args, deps) => ({ text: await deps.cleanSession() }),
   },
 ];
