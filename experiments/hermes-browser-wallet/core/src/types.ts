@@ -1,5 +1,46 @@
 export type BrowserEngine = "chromium" | "firefox" | "webkit";
 
+// MCP spec tool annotations (all hints, all optional).
+export interface ToolAnnotations {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
+// Shared annotation shapes, named by what the tool does: readOnly = observes
+// only; local = mutates session/process state only; idempotent = local
+// mutation safe to repeat; openWorld = interacts with the page/network;
+// idempotentOpenWorld = page interaction that converges (e.g. re-navigating
+// to the same URL).
+export const ANNOTATE = {
+  readOnly: { readOnlyHint: true, openWorldHint: false },
+  local: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
+  idempotent: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  openWorld: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
+  idempotentOpenWorld: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+} as const satisfies Record<string, ToolAnnotations>;
+
 export interface ViewportSize {
   width: number;
   height: number;

@@ -1,5 +1,6 @@
 import { Type } from "@sinclair/typebox";
 import type { ToolDef } from "./registry.js";
+import { ANNOTATE } from "../types.js";
 
 export const walletTools: ToolDef[] = [
   {
@@ -14,12 +15,7 @@ export const walletTools: ToolDef[] = [
         }),
       ),
     }),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: true,
-    },
+    annotations: ANNOTATE.idempotentOpenWorld,
     handler: async (args, deps) => {
       const session = await deps.getSession();
       const page = await session.getCurrentPage();
@@ -36,12 +32,7 @@ export const walletTools: ToolDef[] = [
     inputSchema: Type.Object({
       privateKey: Type.String({ description: "Ethereum private key (0x...)" }),
     }),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
+    annotations: ANNOTATE.idempotent,
     handler: async (args, deps) => {
       const { address } = deps.wallet.importKey(args.privateKey);
       return {
@@ -54,12 +45,7 @@ export const walletTools: ToolDef[] = [
     name: "wallet_generate",
     description: "Generate a new random test wallet (testnet use only).",
     inputSchema: Type.Object({}),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: false,
-      openWorldHint: false,
-    },
+    annotations: ANNOTATE.local,
     handler: async (_args, deps) => {
       const { address, privateKey } = deps.wallet.generate();
       return {
@@ -72,7 +58,7 @@ export const walletTools: ToolDef[] = [
     name: "wallet_status",
     description: "Get wallet status: address, chain, and pending approvals.",
     inputSchema: Type.Object({}),
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: ANNOTATE.readOnly,
     handler: async (_args, deps) => {
       const s = deps.wallet.status();
       return { text: JSON.stringify(s, null, 2), structured: s };
@@ -82,7 +68,7 @@ export const walletTools: ToolDef[] = [
     name: "wallet_pending",
     description: "List pending wallet approval requests.",
     inputSchema: Type.Object({}),
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: ANNOTATE.readOnly,
     handler: async (_args, deps) => {
       const pending = deps.wallet.listPending();
       return {
@@ -123,12 +109,7 @@ export const walletTools: ToolDef[] = [
       requestId: Type.String({ description: "The request ID to reject." }),
       reason: Type.Optional(Type.String()),
     }),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
+    annotations: ANNOTATE.idempotent,
     handler: async (args, deps) => {
       const r = deps.wallet.reject(args.requestId, args.reason);
       return r.success

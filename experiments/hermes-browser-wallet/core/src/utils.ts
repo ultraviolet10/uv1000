@@ -1,5 +1,5 @@
-import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
 import type {
   BrowserArtifactInfo,
   BrowserLaunchConfig,
@@ -160,4 +160,35 @@ export function formatStatusLine(
 ): string | undefined {
   if (value === undefined || value === "") return undefined;
   return `${label}: ${value}`;
+}
+
+export interface ImageContentBlock {
+  data: string;
+  mimeType: "image/png" | "image/jpeg";
+}
+
+// Inline image blocks above this size are skipped (noted in text instead) to
+// keep MCP responses within host content limits.
+const MAX_INLINE_IMAGE_BYTES = 1024 * 1024;
+
+// Read a screenshot file into an MCP image content block. Returns the block,
+// or a note string explaining why it was skipped (too large / unreadable).
+export async function encodeScreenshot(
+  path: string,
+): Promise<{ image: ImageContentBlock } | { note: string }> {
+  const mimeType = extname(path).toLowerCase() === ".jpeg" ? "image/jpeg" : "image/png";
+  try {
+    const info = await stat(path);
+    if (info.size > MAX_INLINE_IMAGE_BYTES) {
+      return {
+        note: `Inline image omitted: file is ${info.size} bytes (over ${MAX_INLINE_IMAGE_BYTES} byte limit).`,
+      };
+    }
+    const data = (await readFile(path)).toString("base64");
+    return { image: { data, mimeType } };
+  } catch (e) {
+    return {
+      note: `Inline image omitted: could not read ${path} (${e instanceof Error ? e.message : String(e)}).`,
+    };
+  }
 }

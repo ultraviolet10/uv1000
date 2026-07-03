@@ -378,3 +378,15 @@ on anvil.
   fixture; confirm against your specific dApp.
 - The real wallet signs `eth_signTypedData_v4`; the test-only auto-approve mock
   (`vendor/wallet-mock`) does not — it is a connect/`personal_sign`/send fast-path.
+
+## Attribution
+
+The injected wallet is built on the approach pioneered by
+[**wallet-mock**](https://github.com/johanneskares/wallet-mock) by Johannes
+Kares (ISC license): an EIP-6963-announcing provider injected via Playwright's
+`addInitScript`, bridging EIP-1193 requests into Node through `exposeFunction`,
+with real [viem](https://viem.sh) signing. A verbatim copy is vendored at
+`vendor/wallet-mock/` and used only by `test/wallet-mock.test.ts` as a
+known-good baseline; the production provider (`src/wallet-provider.ts`) is a
+rewrite that adds the approval queue, `eth_signTypedData_v4` (EIP-712) signing,
+and per-origin connection approval. It is not part of the published bundle.

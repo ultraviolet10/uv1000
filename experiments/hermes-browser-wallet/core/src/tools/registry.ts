@@ -1,9 +1,12 @@
 import Ajv, { type ValidateFunction } from "ajv";
 import type { TSchema } from "@sinclair/typebox";
 import type { BrowserSession } from "../browser-session.js";
+import type { ToolAnnotations } from "../types.js";
 import type { WalletCore } from "../wallet-core.js";
 import { browserTools } from "./browser-tools.js";
 import { walletTools } from "./wallet-tools.js";
+
+export type { ToolAnnotations } from "../types.js";
 
 export interface ToolDeps {
   getSession: () => Promise<BrowserSession>;
@@ -18,14 +21,6 @@ export interface ToolResult {
   structured?: Record<string, unknown>;
   images?: Array<{ data: string; mimeType: "image/png" | "image/jpeg" }>;
   isError?: boolean;
-}
-
-// MCP spec tool annotations (all hints, all optional).
-export interface ToolAnnotations {
-  readOnlyHint?: boolean;
-  destructiveHint?: boolean;
-  idempotentHint?: boolean;
-  openWorldHint?: boolean;
 }
 
 export interface ToolDef {
