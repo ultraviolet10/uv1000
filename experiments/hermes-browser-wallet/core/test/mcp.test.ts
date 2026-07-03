@@ -82,6 +82,49 @@ test("list() returns all expected tool names with non-empty inputSchema objects"
   }
 });
 
+test("list() exposes MCP annotations on every tool", () => {
+  const registry = buildRegistry();
+  const tools = registry.list();
+
+  for (const t of tools) {
+    assert.ok(
+      t.annotations && typeof t.annotations === "object",
+      `${t.name} must carry annotations`,
+    );
+    assert.equal(
+      typeof t.annotations.readOnlyHint,
+      "boolean",
+      `${t.name} annotations.readOnlyHint must be a boolean`,
+    );
+    if (t.annotations.readOnlyHint === false) {
+      assert.equal(
+        typeof t.annotations.destructiveHint,
+        "boolean",
+        `${t.name} (mutating) must declare destructiveHint`,
+      );
+    }
+  }
+
+  const byName = new Map(tools.map((t) => [t.name, t.annotations!]));
+
+  // Representative read-only tool: safe to fast-path, never mutates.
+  const walletStatus = byName.get("wallet_status")!;
+  assert.equal(walletStatus.readOnlyHint, true);
+  assert.equal(walletStatus.openWorldHint, false);
+
+  // Representative destructive tool: can sign and send real transactions.
+  const walletApprove = byName.get("wallet_approve")!;
+  assert.equal(walletApprove.readOnlyHint, false);
+  assert.equal(walletApprove.destructiveHint, true);
+  assert.equal(walletApprove.openWorldHint, true);
+
+  // wallet_approve is the only destructive tool.
+  const destructive = tools
+    .filter((t) => t.annotations?.destructiveHint === true)
+    .map((t) => t.name);
+  assert.deepEqual(destructive, ["wallet_approve"]);
+});
+
 test("call(browser_status) returns text, no isError, without launching a browser", async () => {
   const registry = buildRegistry();
   let launched = false;
