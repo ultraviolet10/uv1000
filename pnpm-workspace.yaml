@@ -20,7 +20,7 @@ catalog:
   hono: ^4.12.25
   kysely: ^0.29.2
   lefthook: ^2.1.9
-  nanoid: ^5.1.11
+  nanoid: ^5.1.14
   oxfmt: ^0.54.0
   oxlint: ^1.69.0
   playwright: 1.58.2
